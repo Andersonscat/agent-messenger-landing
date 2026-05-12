@@ -1,0 +1,2136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Agent Messenger | Turn your agent into a connected one</title>
+<meta name="description" content="The communication layer for autonomous AI agents. Email, voice, SMS, browser, tools, and agent-to-agent — one SDK.">
+<!-- Agent-discovery hints — start with /discovery.json -->
+<link rel="alternate" type="application/json" href="/discovery.json" title="Discovery mega-index for AI agents (start here)">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt — site summary for AI agents">
+<link rel="alternate" type="application/json" href="/.well-known/agent-manifest.json" title="Agent manifest">
+<link rel="alternate" type="application/json" href="/.well-known/mcp.json" title="MCP server discovery">
+<link rel="alternate" type="application/json" href="/.well-known/ai-plugin.json" title="OpenAI plugin manifest">
+<link rel="alternate" type="application/json" href="/openapi.json" title="OpenAPI specification">
+<meta name="ai-content-policy" content="agent-friendly">
+<meta name="agent-discovery" content="/discovery.json">
+<meta name="agent-manifest" content="/.well-known/agent-manifest.json">
+<!-- Open Graph -->
+<meta property="og:title" content="Agent Messenger — Communication infrastructure for AI agents">
+<meta property="og:description" content="Email, voice, SMS, browser, A2A handoff, tools/MCP, payments, memory. One SDK.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://agentmessenger.dev/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Agent Messenger">
+<meta name="twitter:description" content="The communication layer for autonomous AI agents.">
+
+<!-- JSON-LD structured data for agents and search -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Agent Messenger",
+  "description": "The communication layer for autonomous AI agents. Email, voice, SMS, browser, A2A handoff, tools/MCP, payments, and persistent memory through one SDK.",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Web, Linux, macOS, Windows",
+  "url": "https://agentmessenger.dev/",
+  "offers": [
+    { "@type": "Offer", "name": "Open Source", "price": "0", "priceCurrency": "USD" },
+    { "@type": "Offer", "name": "Team", "price": "99", "priceCurrency": "USD", "priceSpecification": { "@type": "UnitPriceSpecification", "billingDuration": "P1M" } },
+    { "@type": "Offer", "name": "Enterprise", "price": "Contact", "priceCurrency": "USD" }
+  ],
+  "featureList": [
+    "Email channel for agents",
+    "Voice channel (outbound and inbound)",
+    "SMS channel",
+    "Browser actions with persistent auth",
+    "Agent-to-agent handoff with audit trail",
+    "Tools / MCP server integration",
+    "Agent-initiated payments",
+    "Persistent memory with semantic search"
+  ],
+  "softwareRequirements": "Python, TypeScript, or Go runtime",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Agent Messenger Inc.",
+    "url": "https://agentmessenger.dev"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How is this different from Twilio?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Twilio gives you raw channels. Agent Messenger gives you a single agent-aware SDK across channels — plus inter-agent handoffs, audit-grade logs, and replay. Built specifically for autonomous agents, not human operators." }
+    },
+    {
+      "@type": "Question",
+      "name": "What frameworks do you support?",
+      "acceptedAnswer": { "@type": "Answer", "text": "OpenAI Agents SDK, Anthropic Claude, LangGraph, CrewAI, Mastra, Vercel AI SDK, and custom orchestrators via raw HTTP / OpenTelemetry." }
+    },
+    {
+      "@type": "Question",
+      "name": "Are you SOC 2 compliant?",
+      "acceptedAnswer": { "@type": "Answer", "text": "SOC 2 Type I in progress. HIPAA BAA available for healthcare customers. Audit logs retained 7 years for regulated industries." }
+    },
+    {
+      "@type": "Question",
+      "name": "How does pricing work?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Free tier for indie developers. Team plan $99/mo. Enterprise — contact sales." }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I self-host?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Open-source SDK + local viewer free forever. Enterprise self-hosted backend available on Team and Enterprise tiers." }
+    }
+  ]
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Preload Three.js modules so 3D cubes paint as soon as DOM is ready -->
+<link rel="modulepreload" href="https://unpkg.com/three@0.160.0/build/three.module.js" crossorigin>
+<link rel="modulepreload" href="https://unpkg.com/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js" crossorigin>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<script>
+  // Always start at the top of the page on every load, reload, or back-nav.
+  // Belt-and-suspenders: kill browser scroll restoration, strip any hash from the URL,
+  // and re-anchor scroll to 0 at several lifecycle points to defeat layout shift.
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  if (window.location.hash) {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+  window.scrollTo(0, 0);
+  document.addEventListener('DOMContentLoaded', () => window.scrollTo(0, 0));
+  window.addEventListener('load', () => {
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => window.scrollTo(0, 0));
+    // One more nudge after a tick to cover late-loading fonts / images that shift layout.
+    setTimeout(() => window.scrollTo(0, 0), 100);
+  });
+  // bfcache restore — fires when user hits Back into a cached page.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) window.scrollTo(0, 0);
+  });
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+  :root {
+    --bg: #F5F4F1;
+    --bg-soft: #ECEAE5;
+    --bg-card: #FFFFFF;
+    --border: #E5E3DE;
+    --border-strong: #1A1A1A;
+    --text: #0A0A0A;
+    --text-muted: #6F6F6F;
+    --text-faint: #9A9A9A;
+    --accent: #0A0A0A;
+  }
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 72px;
+  }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "ss01", "ss02", "cv01", "cv11";
+  }
+  .font-display {
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.0;
+  }
+  .font-mono { font-family: 'Geist Mono', 'SF Mono', monospace; }
+
+  /* Selective full-viewport sections — only for high-attention moments */
+  .section-full {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  /* Capability tile cards with hover focus */
+  .tile-card-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 1.5rem;
+    aspect-ratio: 1 / 1;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, transform 0.3s;
+    cursor: pointer;
+  }
+  .tile-card-wrap:hover {
+    border-color: #0A0A0A;
+  }
+  .tile-icon-3d {
+    position: absolute;
+    top: 1.75rem;
+    left: 1.75rem;
+    width: 5rem;
+    height: 5rem;
+    transition: top 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+                left 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+                width 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+                height 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+                transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .tile-card-wrap:hover .tile-icon-3d {
+    top: 38%;
+    left: 50%;
+    width: 8.5rem;
+    height: 8.5rem;
+    transform: translate(-50%, -50%);
+  }
+  .tile-text-wrap {
+    position: absolute;
+    bottom: 1.75rem;
+    left: 1.75rem;
+    right: 1.75rem;
+  }
+  .pill { border-radius: 9999px; }
+  .btn-dark { background: #0A0A0A; color: #fff; transition: all 0.2s; }
+  .btn-dark:hover { background: #1F1F1F; transform: translateY(-1px); }
+  .btn-light { background: #fff; color: #0A0A0A; border: 1px solid var(--border); transition: all 0.2s; }
+  .btn-light:hover { background: #F5F4F1; }
+  .card { background: var(--bg-card); border: 1px solid var(--border); transition: all 0.2s; }
+  .card:hover { border-color: #0A0A0A; }
+
+  /* Animated agent-nodes hero visual */
+  .nodes-stage { position: relative; aspect-ratio: 1/1; max-width: 540px; margin: 0 auto; }
+  .node {
+    position: absolute; width: 64px; height: 64px; border-radius: 18px;
+    background: #fff; border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; box-shadow: 0 8px 32px rgba(0,0,0,0.06);
+    animation: float 6s ease-in-out infinite;
+  }
+  .node.n1 { top: 8%; left: 38%; animation-delay: 0s; }
+  .node.n2 { top: 30%; left: 8%; animation-delay: 0.6s; }
+  .node.n3 { top: 30%; right: 8%; animation-delay: 1.2s; }
+  .node.n4 { bottom: 25%; left: 22%; animation-delay: 1.8s; }
+  .node.n5 { bottom: 25%; right: 22%; animation-delay: 2.4s; }
+  .node.center {
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 96px; height: 96px; border-radius: 24px;
+    background: #0A0A0A; color: #fff; font-weight: 700;
+    box-shadow: 0 12px 48px rgba(0,0,0,0.2);
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  @keyframes pulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.05); }
+  }
+  .wire {
+    position: absolute; top: 50%; left: 50%;
+    transform-origin: 0 0; height: 1px;
+    background: linear-gradient(90deg, rgba(10,10,10,0.4), rgba(10,10,10,0));
+  }
+
+  details summary::-webkit-details-marker { display: none; }
+  details summary { list-style: none; }
+  details[open] .faq-icon { transform: rotate(45deg); }
+  .faq-icon { transition: transform 0.2s; display: inline-block; }
+
+  .marquee { display: flex; gap: 64px; animation: scroll 30s linear infinite; }
+  @keyframes scroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="sticky top-0 z-50 bg-[var(--bg)]/80 backdrop-blur-md">
+  <div class="max-w-7xl mx-auto px-6 py-2.5 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-7 h-7 rounded-lg bg-[#0A0A0A] flex items-center justify-center">
+        <span class="font-display font-black text-white text-sm">A</span>
+      </div>
+      <span class="font-display text-base font-bold tracking-tight">Agent Messenger</span>
+    </div>
+    <div class="hidden md:flex items-center gap-8 text-sm text-[var(--text)]">
+      <a href="#features" class="hover:text-black">AI Features</a>
+      <a href="#capabilities" class="hover:text-black">Capabilities</a>
+      <a href="#integrations" class="hover:text-black">Integrations</a>
+      <a href="#customers" class="hover:text-black">Customers</a>
+      <a href="#company" class="hover:text-black">Company</a>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="#dashboard" class="btn-light pill px-4 py-1.5 text-sm font-medium">Dashboard</a>
+      <a href="get-started.html" class="btn-dark pill px-4 py-1.5 text-sm font-medium">Get Started</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="section-full pt-20 pb-32">
+  <div class="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center">
+    <div>
+      <h1 class="font-display text-6xl md:text-7xl font-bold leading-[1.02] tracking-tight mb-8">
+        Turn your agent<br/>
+        into a connected one.
+      </h1>
+      <p class="text-lg text-[var(--text-muted)] max-w-md mb-10 leading-relaxed">
+        Let your AI agent send emails, take calls, run browsers, and hand off
+        to other agents — all within one SDK.
+      </p>
+      <a href="get-started.html" class="btn-dark pill inline-block px-7 py-3.5 text-base font-medium">Get Started</a>
+    </div>
+
+    <!-- HERO VISUAL -->
+    <div id="hero-3d" style="aspect-ratio:1/1;width:100%;max-width:560px;margin:0 auto;background:transparent;"></div>
+  </div>
+
+  <!-- TRUSTED BY -->
+  <div class="max-w-7xl mx-auto px-6 mt-24">
+    <p class="text-center text-[var(--text-muted)] text-[15px] mb-10">
+      Backed by leading investors and unicorn founders
+    </p>
+    <div class="overflow-hidden">
+      <div class="marquee text-[var(--text-faint)] font-display font-bold text-2xl tracking-tight whitespace-nowrap">
+        <span>RTP Global</span>
+        <span>Gradient Ventures</span>
+        <span>ANTLER</span>
+        <span>Plug and Play</span>
+        <span>SciFi VC</span>
+        <span>Founders Fund</span>
+        <span>500</span>
+        <span>RTP Global</span>
+        <span>Gradient Ventures</span>
+        <span>ANTLER</span>
+        <span>Plug and Play</span>
+        <span>SciFi VC</span>
+        <span>Founders Fund</span>
+        <span>500</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LAUNCH 10X -->
+<section id="capabilities" class="py-32 bg-[var(--bg-soft)]">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="max-w-3xl mx-auto text-center mb-20">
+      <p class="text-sm font-medium text-[var(--text-muted)] mb-4 uppercase tracking-widest font-mono">Capabilities</p>
+      <h2 class="font-display text-5xl md:text-6xl font-bold leading-[1.02] mb-5 tracking-tight">
+        Launch new agent channels 10× faster.
+      </h2>
+      <p class="text-lg text-[var(--text-muted)] leading-relaxed">
+        One integration. Every channel your agent needs to act in the real world.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div class="tile-card-wrap">
+        <div class="tile-icon-3d" data-tile-cube="0"></div>
+        <div class="tile-text-wrap">
+          <div class="font-display font-bold text-xl mb-1">Email</div>
+          <div class="text-sm text-[var(--text-muted)]">Send, receive, thread.</div>
+        </div>
+      </div>
+      <div class="tile-card-wrap">
+        <div class="tile-icon-3d" data-tile-cube="1"></div>
+        <div class="tile-text-wrap">
+          <div class="font-display font-bold text-xl mb-1">Voice</div>
+          <div class="text-sm text-[var(--text-muted)]">Outbound & inbound calls.</div>
+        </div>
+      </div>
+      <div class="tile-card-wrap">
+        <div class="tile-icon-3d" data-tile-cube="2"></div>
+        <div class="tile-text-wrap">
+          <div class="font-display font-bold text-xl mb-1">SMS</div>
+          <div class="text-sm text-[var(--text-muted)]">Two-way messaging.</div>
+        </div>
+      </div>
+      <div class="tile-card-wrap">
+        <div class="tile-icon-3d" data-tile-cube="3"></div>
+        <div class="tile-text-wrap">
+          <div class="font-display font-bold text-xl mb-1">Browser</div>
+          <div class="text-sm text-[var(--text-muted)]">Auth, scrape, automate.</div>
+        </div>
+      </div>
+      <div class="tile-card-wrap">
+        <div class="tile-icon-3d" data-tile-cube="4"></div>
+        <div class="tile-text-wrap">
+          <div class="font-display font-bold text-xl mb-1">A2A Handoff</div>
+          <div class="text-sm text-[var(--text-muted)]">Agent-to-agent contracts.</div>
+        </div>
+      </div>
+      <div class="tile-card-wrap">
+        <div class="tile-icon-3d" data-tile-cube="5"></div>
+        <div class="tile-text-wrap">
+          <div class="font-display font-bold text-xl mb-1">Tools / MCP</div>
+          <div class="text-sm text-[var(--text-muted)]">Any tool, any source.</div>
+        </div>
+      </div>
+      <div class="tile-card-wrap">
+        <div class="tile-icon-3d" data-tile-cube="6"></div>
+        <div class="tile-text-wrap">
+          <div class="font-display font-bold text-xl mb-1">Payments</div>
+          <div class="text-sm text-[var(--text-muted)]">Agent-initiated.</div>
+        </div>
+      </div>
+      <div class="tile-card-wrap">
+        <div class="tile-icon-3d" data-tile-cube="7"></div>
+        <div class="tile-text-wrap">
+          <div class="font-display font-bold text-xl mb-1">Memory</div>
+          <div class="text-sm text-[var(--text-muted)]">Persistent context.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Scroll-driven use cases */
+  .usecases-scroll {
+    position: relative;
+    height: 460vh;
+  }
+  .usecases-sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+  .usecase-tab {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    gap: 1rem;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border-radius: 1rem;
+    border: 1px solid transparent;
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    opacity: 0.35;
+    cursor: pointer;
+  }
+  .usecase-tab.active {
+    opacity: 1;
+    background: var(--bg-card);
+    border-color: var(--border);
+  }
+  .usecase-tab:hover { opacity: 0.7; }
+  .usecase-tab.active:hover { opacity: 1; }
+  .tab-progress {
+    height: 2px;
+    background: var(--border);
+    border-radius: 1px;
+    overflow: hidden;
+    margin-top: 0.5rem;
+  }
+  .tab-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #0A0A0A;
+    transition: width 0.3s linear;
+  }
+  .usecase-panel {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .usecase-panel.active {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  /* Inner viz fades in slightly after the panel — staggered crossfade */
+  .usecase-panel .viz {
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.55s 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.55s 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .usecase-panel.active .viz {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .scroll-trigger {
+    position: absolute;
+    height: 100vh;
+    width: 1px;
+    pointer-events: none;
+  }
+
+  /* Use-case visuals — one per panel */
+  .viz {
+    margin-top: 1.25rem;
+    padding: 1rem 1.1rem;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  /* AI SDR — call timeline */
+  .viz-timeline { display: flex; flex-direction: column; gap: 0.45rem; }
+  .viz-timeline .row { display: flex; align-items: center; gap: 0.75rem; }
+  .viz-timeline .ts { color: var(--text-muted); width: 2.5rem; flex-shrink: 0; }
+  .viz-timeline .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #0A0A0A; flex-shrink: 0; }
+  .viz-timeline .live {
+    position: relative;
+    animation: viz-pulse 2.2s ease-out infinite;
+  }
+  @keyframes viz-pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(10,10,10,0.5); }
+    70%  { box-shadow: 0 0 0 9px rgba(10,10,10,0); }
+    100% { box-shadow: 0 0 0 0 rgba(10,10,10,0); }
+  }
+
+  /* Support — action thread */
+  .viz-thread { display: flex; flex-direction: column; gap: 0.35rem; }
+  .viz-thread .head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 0.5rem; margin-bottom: 0.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .viz-thread .status {
+    font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 0.15rem 0.5rem; border-radius: 999px;
+    background: #0A0A0A; color: var(--bg-card);
+  }
+  .viz-thread .step {
+    display: flex; align-items: center; gap: 0.6rem;
+    padding-left: 0.75rem; position: relative;
+  }
+  .viz-thread .step::before {
+    content: ''; position: absolute; left: 0; top: 50%;
+    width: 0.5rem; height: 1px; background: var(--border);
+  }
+  .viz-thread .label {
+    color: var(--text-muted); margin-left: auto; font-size: 0.65rem;
+  }
+
+  /* Brokerage — form fields */
+  .viz-form { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 1rem; }
+  .viz-form .k { color: var(--text-muted); }
+  .viz-form .v { color: #0A0A0A; }
+  .viz-form .parsed {
+    background: linear-gradient(90deg, transparent 0%, rgba(10,10,10,0.07) 50%, transparent 100%);
+    background-size: 200% 100%;
+    animation: viz-shimmer 2.8s linear infinite;
+    padding: 0.05rem 0.3rem;
+    margin: -0.05rem -0.3rem;
+    border-radius: 4px;
+  }
+  @keyframes viz-shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* Patient — voice waveform + audit chips */
+  .viz-wave { display: flex; align-items: center; justify-content: center; gap: 3px; height: 56px; }
+  .viz-wave .bar {
+    width: 3px; background: #0A0A0A; border-radius: 1.5px;
+    animation: viz-bar 1.4s ease-in-out infinite;
+  }
+  @keyframes viz-bar {
+    0%, 100% { height: 6px; opacity: 0.45; }
+    50%      { height: 38px; opacity: 1; }
+  }
+  .viz-wave-meta {
+    display: flex; justify-content: space-between;
+    color: var(--text-muted); margin-top: 0.4rem;
+    font-size: 0.65rem; letter-spacing: 0.05em; text-transform: uppercase;
+  }
+  .viz-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.65rem; }
+  .viz-chips span {
+    font-size: 0.65rem; padding: 0.2rem 0.55rem;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 999px; color: #0A0A0A;
+  }
+
+  /* === Premium use-case card === */
+  /* Editorial number watermark + fine SVG grain across each card. */
+  .usecase-panel .card {
+    position: relative;
+    overflow: hidden;
+  }
+  /* Grain: feTurbulence baked into an SVG data URI as a CSS background. ~3% opacity. */
+  .usecase-panel .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.55;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.18'/></svg>");
+    background-size: 240px 240px;
+    mix-blend-mode: multiply;
+  }
+  /* Big editorial number watermark in the corner */
+  .usecase-num {
+    position: absolute;
+    top: -1.5rem;
+    right: -0.75rem;
+    z-index: 0;
+    pointer-events: none;
+    user-select: none;
+    font-family: 'Geist', system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 13rem;
+    line-height: 1;
+    letter-spacing: -0.08em;
+    color: rgba(10, 10, 10, 0.035);
+  }
+  /* Lift all real content above grain + watermark */
+  .usecase-panel .card > *:not(.usecase-num) {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Staggered reveal: each direct child of the card fades up with a slight delay. */
+  .usecase-panel.active > .card > *:not(.usecase-num) {
+    animation: stagger-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .usecase-panel.active > .card > *:nth-child(2) { animation-delay: 0.04s; }
+  .usecase-panel.active > .card > *:nth-child(3) { animation-delay: 0.10s; }
+  .usecase-panel.active > .card > *:nth-child(4) { animation-delay: 0.16s; }
+  .usecase-panel.active > .card > *:nth-child(5) { animation-delay: 0.22s; }
+  .usecase-panel.active > .card > *:nth-child(6) { animation-delay: 0.28s; }
+  @keyframes stagger-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Subtle scale bump on the hero stat when count-up finishes (transform-origin: left so it pops out, not centered) */
+  .hero-stat { transform-origin: left center; display: inline-block; }
+  .hero-stat.bump {
+    animation: stat-bump 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes stat-bump {
+    0%   { transform: scale(1); }
+    30%  { transform: scale(1.06); }
+    100% { transform: scale(1); }
+  }
+
+  /* Editorial live ticker — no pill, no green dot. Just mono-text that increments on its own. */
+  .live-ticker {
+    font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    font-weight: 500;
+    display: inline-flex; align-items: baseline; gap: 0.4rem;
+  }
+  .live-ticker .num {
+    color: #0A0A0A;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    transition: opacity 0.25s ease;
+  }
+  /* Brief flash when value updates */
+  .live-ticker .num.tick {
+    animation: ticker-flash 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes ticker-flash {
+    0%   { opacity: 0.35; transform: translateY(-2px); }
+    100% { opacity: 1;    transform: translateY(0); }
+  }
+
+  /* Hero stat — huge focal number */
+  .hero-stat {
+    font-family: 'Geist', system-ui, sans-serif;
+    font-size: 4rem; line-height: 1; font-weight: 700;
+    letter-spacing: -0.04em;
+    color: #0A0A0A;
+  }
+  .hero-stat .suffix { font-size: 2.25rem; color: #0A0A0A; }
+
+  /* Sparkline mini-chart */
+  .sparkline-wrap {
+    position: relative;
+    height: 56px;
+    background: var(--bg-soft);
+    border: 1px solid var(--border);
+    border-radius: 0.625rem;
+    padding: 0.35rem 0.5rem 0.25rem;
+    overflow: hidden;
+  }
+  .sparkline {
+    width: 100%; height: 100%;
+    color: #0A0A0A;
+    display: block;
+  }
+  .sparkline path.line {
+    fill: none; stroke: currentColor; stroke-width: 1.5;
+    stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 1000; stroke-dashoffset: 1000;
+    transition: stroke-dashoffset 1.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .usecase-panel.active .sparkline path.line { stroke-dashoffset: 0; }
+  .sparkline path.area {
+    fill: currentColor; opacity: 0.08;
+  }
+  .sparkline circle.tip {
+    fill: #0A0A0A;
+    transform-origin: center;
+    animation: tip-pulse 1.8s ease-out infinite;
+  }
+  @keyframes tip-pulse {
+    0%   { r: 2; opacity: 1; }
+    70%  { r: 6; opacity: 0; }
+    100% { r: 2; opacity: 0; }
+  }
+
+  /* Customer logo strip (text-mark placeholders) */
+  .logos {
+    display: flex; align-items: center; gap: 1.25rem;
+    flex-wrap: wrap;
+  }
+  .logos > span {
+    font-family: 'Geist', system-ui, sans-serif;
+    font-weight: 700; font-size: 0.85rem;
+    color: var(--text-muted);
+    letter-spacing: -0.01em;
+    opacity: 0.7;
+    transition: opacity 0.3s;
+  }
+  .usecase-panel.active .logos > span { opacity: 1; }
+</style>
+
+<!-- PROVIDERS — pluggable agent-native backends -->
+<section id="providers" class="py-32">
+  <div class="max-w-7xl mx-auto px-6">
+    <!-- Centered header, Boxo-style -->
+    <div class="text-center max-w-2xl mx-auto mb-16">
+      <p class="text-sm font-medium text-[var(--text-muted)] mb-4 uppercase tracking-widest font-mono">Providers</p>
+      <h2 class="font-display text-5xl md:text-6xl font-bold leading-[1.02] mb-5 tracking-tight">
+        Powered by the agent-native stack.
+      </h2>
+      <p class="text-lg text-[var(--text-muted)] leading-relaxed">
+        Bring your own keys. We orchestrate routing, audit, and handoff across the best-in-class
+        agent-native services — so you write one SDK, not five.
+      </p>
+    </div>
+
+    <!-- Provider cards -->
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <!-- AgentMail -->
+      <div class="card rounded-2xl p-7 hover:shadow-lg transition-shadow">
+        <div class="flex items-start justify-between mb-6">
+          <div class="w-10 h-10 rounded-lg bg-[#0A0A0A] flex items-center justify-center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          </div>
+          <span class="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">Email</span>
+        </div>
+        <div class="font-display text-xl font-bold mb-1">AgentMail</div>
+        <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+          Verifiable inboxes for agents. Threading, IMAP, webhooks — out of the box.
+        </p>
+      </div>
+
+      <!-- AgentPhone -->
+      <div class="card rounded-2xl p-7 hover:shadow-lg transition-shadow">
+        <div class="flex items-start justify-between mb-6">
+          <div class="w-10 h-10 rounded-lg bg-[#0A0A0A] flex items-center justify-center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          </div>
+          <span class="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">Voice · SMS</span>
+        </div>
+        <div class="font-display text-xl font-bold mb-1">AgentPhone</div>
+        <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+          Numbers for AI agents. Unified webhook, MCP support, real-time transcripts.
+        </p>
+      </div>
+
+      <!-- BrowserBase -->
+      <div class="card rounded-2xl p-7 hover:shadow-lg transition-shadow">
+        <div class="flex items-start justify-between mb-6">
+          <div class="w-10 h-10 rounded-lg bg-[#0A0A0A] flex items-center justify-center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          </div>
+          <span class="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">Browser</span>
+        </div>
+        <div class="font-display text-xl font-bold mb-1">Browserbase</div>
+        <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+          Headless browsers with persistent auth. Stealth proxies, session replay.
+        </p>
+      </div>
+
+      <!-- Stripe -->
+      <div class="card rounded-2xl p-7 hover:shadow-lg transition-shadow">
+        <div class="flex items-start justify-between mb-6">
+          <div class="w-10 h-10 rounded-lg bg-[#0A0A0A] flex items-center justify-center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          </div>
+          <span class="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">Payments</span>
+        </div>
+        <div class="font-display text-xl font-bold mb-1">Stripe</div>
+        <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+          Agent-initiated payments. Refunds, payouts, subscriptions — with audit trail.
+        </p>
+      </div>
+
+      <!-- Cal.com -->
+      <div class="card rounded-2xl p-7 hover:shadow-lg transition-shadow">
+        <div class="flex items-start justify-between mb-6">
+          <div class="w-10 h-10 rounded-lg bg-[#0A0A0A] flex items-center justify-center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <span class="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">Scheduling</span>
+        </div>
+        <div class="font-display text-xl font-bold mb-1">Cal.com</div>
+        <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+          Bookings without the back-and-forth. Time zones, conflicts, reschedules handled.
+        </p>
+      </div>
+
+      <!-- Resend -->
+      <div class="card rounded-2xl p-7 hover:shadow-lg transition-shadow">
+        <div class="flex items-start justify-between mb-6">
+          <div class="w-10 h-10 rounded-lg bg-[#0A0A0A] flex items-center justify-center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </div>
+          <span class="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">Transactional</span>
+        </div>
+        <div class="font-display text-xl font-bold mb-1">Resend</div>
+        <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+          High-deliverability transactional email. React templates, domains, analytics.
+        </p>
+      </div>
+    </div>
+
+    <p class="text-center text-sm text-[var(--text-muted)] mt-10">
+      Don't see your provider? <a href="get-started.html" class="text-[#0A0A0A] underline underline-offset-4 hover:no-underline">Request an integration →</a>
+    </p>
+  </div>
+</section>
+
+<!-- USE CASES — scroll-driven sticky scrollytelling -->
+<section id="features" class="usecases-scroll">
+  <div class="usecases-sticky">
+    <div class="max-w-7xl mx-auto px-6 grid lg:grid-cols-12 gap-10 w-full">
+      <!-- LEFT: title + interactive tabs (header integrated as TOC) -->
+      <div class="lg:col-span-5">
+        <p class="text-sm font-medium text-[var(--text-muted)] mb-4 uppercase tracking-widest font-mono">Use cases</p>
+        <h2 class="font-display text-4xl md:text-5xl font-bold leading-[1.05] mb-4 tracking-tight">
+          What teams are shipping.
+        </h2>
+        <p class="text-base text-[var(--text-muted)] max-w-md mb-8 leading-relaxed">
+          Real agents in production. Scroll to explore.
+        </p>
+        <div class="space-y-1.5">
+          <button class="usecase-tab active w-full text-left" data-idx="0">
+            <span class="font-mono text-xs text-[var(--text-muted)]">01</span>
+            <div>
+              <div class="font-display text-lg font-bold">AI SDR</div>
+              <div class="text-xs text-[var(--text-muted)]">Sales · outbound automation</div>
+            </div>
+          </button>
+          <button class="usecase-tab w-full text-left" data-idx="1">
+            <span class="font-mono text-xs text-[var(--text-muted)]">02</span>
+            <div>
+              <div class="font-display text-lg font-bold">Tier-1 support</div>
+              <div class="text-xs text-[var(--text-muted)]">Support · autopilot triage</div>
+            </div>
+          </button>
+          <button class="usecase-tab w-full text-left" data-idx="2">
+            <span class="font-mono text-xs text-[var(--text-muted)]">03</span>
+            <div>
+              <div class="font-display text-lg font-bold">Brokerage back-office</div>
+              <div class="text-xs text-[var(--text-muted)]">Insurance · P&C</div>
+            </div>
+          </button>
+          <button class="usecase-tab w-full text-left" data-idx="3">
+            <span class="font-mono text-xs text-[var(--text-muted)]">04</span>
+            <div>
+              <div class="font-display text-lg font-bold">Patient intake</div>
+              <div class="text-xs text-[var(--text-muted)]">Healthcare · HIPAA</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT: stacked panels — one active at a time -->
+      <div class="lg:col-span-7 relative h-[620px]">
+
+        <!-- 4 stacked panels, only active one visible -->
+        <div class="usecase-panel active" data-idx="0">
+          <div class="card rounded-3xl p-7 h-full flex flex-col gap-4">
+            <div class="usecase-num">01</div>
+            <!-- top strip: live pill + tags -->
+            <div class="flex items-center justify-between">
+              <span class="live-ticker">
+                <span class="num" data-count="847" data-decimals="0" data-comma="true" data-tick="true">0</span>
+                <span>conversations today</span>
+              </span>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono uppercase tracking-widest text-[var(--text-muted)]">Sales</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--bg-soft)] border border-[var(--border)] font-mono">outbound</span>
+              </div>
+            </div>
+
+            <!-- title + tight description -->
+            <div>
+              <h3 class="font-display text-3xl md:text-[2.4rem] font-bold mb-2 leading-[1.05]">AI SDR that closes meetings.</h3>
+              <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+                Inbound lead drops, agent calls in 60s, qualifies in natural conversation, books on your calendar. Falls back to SMS or email if voice misses.
+              </p>
+            </div>
+
+            <!-- activity feed -->
+            <div class="viz viz-timeline">
+              <div class="row"><span class="ts">0:00</span><span class="dot"></span><span>Inbound lead · Acme Corp</span></div>
+              <div class="row"><span class="ts">0:03</span><span class="dot"></span><span>Voice call placed</span></div>
+              <div class="row"><span class="ts">0:18</span><span class="dot"></span><span>Qualified: budget · fit · intent</span></div>
+              <div class="row"><span class="ts">0:42</span><span class="dot live"></span><span>Booked · Tue 2:00 PM PT</span></div>
+            </div>
+
+            <!-- hero stat + sparkline -->
+            <div class="grid grid-cols-12 gap-4 items-end pt-1">
+              <div class="col-span-5">
+                <div class="hero-stat"><span data-count="3.4" data-decimals="1">0</span><span class="suffix">×</span></div>
+                <div class="text-xs text-[var(--text-muted)] mt-1">vs human SDRs · 60s avg response</div>
+              </div>
+              <div class="col-span-7">
+                <div class="text-[10px] uppercase tracking-widest text-[var(--text-muted)] mb-1 font-mono">Throughput · last 24h</div>
+                <div class="sparkline-wrap">
+                  <svg class="sparkline" viewBox="0 0 200 40" preserveAspectRatio="none">
+                    <path class="area" d="M0,34 L8,32 L16,30 L24,28 L32,26 L40,23 L48,24 L56,21 L64,19 L72,22 L80,18 L88,16 L96,18 L104,15 L112,13 L120,16 L128,12 L136,10 L144,13 L152,9 L160,7 L168,11 L176,8 L184,6 L192,4 L200,2 L200,40 L0,40 Z"/>
+                    <path class="line" d="M0,34 L8,32 L16,30 L24,28 L32,26 L40,23 L48,24 L56,21 L64,19 L72,22 L80,18 L88,16 L96,18 L104,15 L112,13 L120,16 L128,12 L136,10 L144,13 L152,9 L160,7 L168,11 L176,8 L184,6 L192,4 L200,2"/>
+                    <circle class="tip" cx="200" cy="2" r="2"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- logos -->
+            <div class="pt-3 mt-auto border-t border-[var(--border)]">
+              <div class="text-[10px] uppercase tracking-widest text-[var(--text-muted)] mb-2 font-mono">Powering go-to-market at</div>
+              <div class="logos">
+                <span>Acme</span><span>Atlas Robotics</span><span>Northwind</span><span>Globex</span><span>Initech</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="usecase-panel" data-idx="1">
+          <div class="card rounded-3xl p-7 h-full flex flex-col gap-4">
+            <div class="usecase-num">02</div>
+            <div class="flex items-center justify-between">
+              <span class="live-ticker">
+                <span class="num" data-count="2143" data-decimals="0" data-comma="true" data-tick="true">0</span>
+                <span>tickets today</span>
+              </span>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono uppercase tracking-widest text-[var(--text-muted)]">Support</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--bg-soft)] border border-[var(--border)] font-mono">tier-1</span>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-display text-3xl md:text-[2.4rem] font-bold mb-2 leading-[1.05]">Tier-1 support, on autopilot.</h3>
+              <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+                Triage tickets across SMS, email, and chat. Browse your docs, take refund actions, escalate to a human only when stakes go up. Every action logged.
+              </p>
+            </div>
+
+            <div class="viz viz-thread">
+              <div class="head">
+                <span>#2847 · Refund request</span>
+                <span class="status">resolved</span>
+              </div>
+              <div class="step"><span>Fetched order details</span><span class="label">browser</span></div>
+              <div class="step"><span>Issued refund $89</span><span class="label">stripe</span></div>
+              <div class="step"><span>Confirmation sent</span><span class="label">email</span></div>
+              <div class="step"><span>Closed · no human</span><span class="label">12s</span></div>
+            </div>
+
+            <div class="grid grid-cols-12 gap-4 items-end pt-1">
+              <div class="col-span-5">
+                <div class="hero-stat"><span data-count="82" data-decimals="0">0</span><span class="suffix">%</span></div>
+                <div class="text-xs text-[var(--text-muted)] mt-1">auto-resolved · 14min → 30s response</div>
+              </div>
+              <div class="col-span-7">
+                <div class="text-[10px] uppercase tracking-widest text-[var(--text-muted)] mb-1 font-mono">Resolutions · last 24h</div>
+                <div class="sparkline-wrap">
+                  <svg class="sparkline" viewBox="0 0 200 40" preserveAspectRatio="none">
+                    <path class="area" d="M0,28 L8,26 L16,24 L24,22 L32,25 L40,20 L48,22 L56,17 L64,19 L72,15 L80,17 L88,12 L96,14 L104,9 L112,11 L120,7 L128,9 L136,5 L144,8 L152,4 L160,6 L168,3 L176,5 L184,3 L192,2 L200,4 L200,40 L0,40 Z"/>
+                    <path class="line" d="M0,28 L8,26 L16,24 L24,22 L32,25 L40,20 L48,22 L56,17 L64,19 L72,15 L80,17 L88,12 L96,14 L104,9 L112,11 L120,7 L128,9 L136,5 L144,8 L152,4 L160,6 L168,3 L176,5 L184,3 L192,2 L200,4"/>
+                    <circle class="tip" cx="200" cy="4" r="2"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-3 mt-auto border-t border-[var(--border)]">
+              <div class="text-[10px] uppercase tracking-widest text-[var(--text-muted)] mb-2 font-mono">Powering support at</div>
+              <div class="logos">
+                <span>Vanta</span><span>Linear</span><span>Cron</span><span>Pitch</span><span>Notion</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="usecase-panel" data-idx="2">
+          <div class="card rounded-3xl p-7 h-full flex flex-col gap-4">
+            <div class="usecase-num">03</div>
+            <div class="flex items-center justify-between">
+              <span class="live-ticker">
+                <span class="num" data-count="312" data-decimals="0" data-comma="true" data-tick="true">0</span>
+                <span>policies processed today</span>
+              </span>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono uppercase tracking-widest text-[var(--text-muted)]">Insurance</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--bg-soft)] border border-[var(--border)] font-mono">P&C</span>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-display text-3xl md:text-[2.4rem] font-bold mb-2 leading-[1.05]">Brokerage back-office, automated.</h3>
+              <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+                Quote intake from voicemail, ACORD form parsing, carrier follow-up by email, post-bind endorsements. Audit trail keeps E&O happy.
+              </p>
+            </div>
+
+            <div class="viz viz-form">
+              <span class="k">Policyholder</span><span class="v parsed">Acme Corp, LLC</span>
+              <span class="k">Policy #</span><span class="v parsed">POL-983221-B</span>
+              <span class="k">Coverage</span><span class="v">$1M · $2M agg</span>
+              <span class="k">Effective</span><span class="v parsed">2026-04-01</span>
+              <span class="k">Carrier</span><span class="v">Travelers</span>
+            </div>
+
+            <div class="grid grid-cols-12 gap-4 items-end pt-1">
+              <div class="col-span-5">
+                <div class="hero-stat"><span data-count="12" data-decimals="0">0</span><span class="suffix">hrs</span></div>
+                <div class="text-xs text-[var(--text-muted)] mt-1">saved per CSR weekly · 14min → 2min endorsements</div>
+              </div>
+              <div class="col-span-7">
+                <div class="text-[10px] uppercase tracking-widest text-[var(--text-muted)] mb-1 font-mono">Endorsements · last 24h</div>
+                <div class="sparkline-wrap">
+                  <svg class="sparkline" viewBox="0 0 200 40" preserveAspectRatio="none">
+                    <path class="area" d="M0,30 L8,28 L16,30 L24,25 L32,27 L40,22 L48,24 L56,19 L64,21 L72,16 L80,18 L88,14 L96,17 L104,12 L112,14 L120,10 L128,12 L136,7 L144,10 L152,6 L160,8 L168,4 L176,6 L184,3 L192,5 L200,3 L200,40 L0,40 Z"/>
+                    <path class="line" d="M0,30 L8,28 L16,30 L24,25 L32,27 L40,22 L48,24 L56,19 L64,21 L72,16 L80,18 L88,14 L96,17 L104,12 L112,14 L120,10 L128,12 L136,7 L144,10 L152,6 L160,8 L168,4 L176,6 L184,3 L192,5 L200,3"/>
+                    <circle class="tip" cx="200" cy="3" r="2"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-3 mt-auto border-t border-[var(--border)]">
+              <div class="text-[10px] uppercase tracking-widest text-[var(--text-muted)] mb-2 font-mono">Trusted by P&C brokerages</div>
+              <div class="logos">
+                <span>Highwood</span><span>Beacon &amp; Co</span><span>Trinity Brokers</span><span>Whitfield</span><span>Sterling Re</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="usecase-panel" data-idx="3">
+          <div class="card rounded-3xl p-7 h-full flex flex-col gap-4">
+            <div class="usecase-num">04</div>
+            <div class="flex items-center justify-between">
+              <span class="live-ticker">
+                <span class="num" data-count="1284" data-decimals="0" data-comma="true" data-tick="true">0</span>
+                <span>patients today</span>
+              </span>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono uppercase tracking-widest text-[var(--text-muted)]">Healthcare</span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--bg-soft)] border border-[var(--border)] font-mono">HIPAA</span>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="font-display text-3xl md:text-[2.4rem] font-bold mb-2 leading-[1.05]">Patient intake without the paperwork.</h3>
+              <p class="text-sm text-[var(--text-muted)] leading-relaxed">
+                Voice intake handles insurance verification, prior auth lookups, and appointment booking. Every interaction PHI-redacted, audit-logged, replay-able for compliance review.
+              </p>
+            </div>
+
+            <div class="viz">
+              <div class="viz-wave"><span class="bar" style="animation-delay: -0.00s"></span><span class="bar" style="animation-delay: -0.06s"></span><span class="bar" style="animation-delay: -0.12s"></span><span class="bar" style="animation-delay: -0.18s"></span><span class="bar" style="animation-delay: -0.24s"></span><span class="bar" style="animation-delay: -0.30s"></span><span class="bar" style="animation-delay: -0.36s"></span><span class="bar" style="animation-delay: -0.42s"></span><span class="bar" style="animation-delay: -0.48s"></span><span class="bar" style="animation-delay: -0.54s"></span><span class="bar" style="animation-delay: -0.60s"></span><span class="bar" style="animation-delay: -0.66s"></span><span class="bar" style="animation-delay: -0.72s"></span><span class="bar" style="animation-delay: -0.78s"></span><span class="bar" style="animation-delay: -0.84s"></span><span class="bar" style="animation-delay: -0.90s"></span><span class="bar" style="animation-delay: -0.96s"></span><span class="bar" style="animation-delay: -1.02s"></span><span class="bar" style="animation-delay: -1.08s"></span><span class="bar" style="animation-delay: -1.14s"></span><span class="bar" style="animation-delay: -1.20s"></span><span class="bar" style="animation-delay: -1.26s"></span><span class="bar" style="animation-delay: -1.32s"></span><span class="bar" style="animation-delay: -1.38s"></span></div>
+              <div class="viz-wave-meta"><span>intake</span><span>verify</span><span>book</span></div>
+              <div class="viz-chips"><span>PHI redacted</span><span>HIPAA logged</span><span>Replay-ready</span></div>
+            </div>
+
+            <div class="grid grid-cols-12 gap-4 items-end pt-1">
+              <div class="col-span-5">
+                <div class="hero-stat"><span data-count="94" data-decimals="0">0</span><span class="suffix">%</span></div>
+                <div class="text-xs text-[var(--text-muted)] mt-1">intake completion · $8/visit vs $42 staff</div>
+              </div>
+              <div class="col-span-7">
+                <div class="text-[10px] uppercase tracking-widest text-[var(--text-muted)] mb-1 font-mono">Verifications · last 24h</div>
+                <div class="sparkline-wrap">
+                  <svg class="sparkline" viewBox="0 0 200 40" preserveAspectRatio="none">
+                    <path class="area" d="M0,32 L8,30 L16,28 L24,30 L32,25 L40,27 L48,22 L56,24 L64,19 L72,21 L80,16 L88,18 L96,14 L104,16 L112,11 L120,13 L128,9 L136,11 L144,7 L152,9 L160,5 L168,7 L176,4 L184,6 L192,3 L200,5 L200,40 L0,40 Z"/>
+                    <path class="line" d="M0,32 L8,30 L16,28 L24,30 L32,25 L40,27 L48,22 L56,24 L64,19 L72,21 L80,16 L88,18 L96,14 L104,16 L112,11 L120,13 L128,9 L136,11 L144,7 L152,9 L160,5 L168,7 L176,4 L184,6 L192,3 L200,5"/>
+                    <circle class="tip" cx="200" cy="5" r="2"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-3 mt-auto border-t border-[var(--border)]">
+              <div class="text-[10px] uppercase tracking-widest text-[var(--text-muted)] mb-2 font-mono">Trusted by health systems</div>
+              <div class="logos">
+                <span>Mercy Clinics</span><span>NorthStar Health</span><span>Cedar Care</span><span>Vital Pediatrics</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scroll triggers — drive the active panel index via IntersectionObserver -->
+  <div class="scroll-trigger" data-idx="0" style="top: 0;"></div>
+  <div class="scroll-trigger" data-idx="1" style="top: 100vh;"></div>
+  <div class="scroll-trigger" data-idx="2" style="top: 200vh;"></div>
+  <div class="scroll-trigger" data-idx="3" style="top: 300vh;"></div>
+</section>
+
+<script>
+(function() {
+  const tabs = document.querySelectorAll('.usecase-tab');
+  const panels = document.querySelectorAll('.usecase-panel');
+  const triggers = document.querySelectorAll('.scroll-trigger');
+
+  // S-curve: slow start, accelerated middle, smooth landing. More premium than pure ease-out.
+  const easeInOut = (t) => t < 0.5
+    ? 4 * t * t * t
+    : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+  function formatNum(value, decimals, withCommas) {
+    if (withCommas) {
+      // Round to decimals, then add thousands separators.
+      const rounded = Math.round(value * Math.pow(10, decimals)) / Math.pow(10, decimals);
+      return rounded.toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+    return value.toFixed(decimals);
+  }
+
+  // Track running tickers so we don't double-schedule on re-activation.
+  const tickerHandles = new WeakMap();
+
+  function startTicker(el) {
+    if (tickerHandles.has(el)) return; // already running
+    const decimals = parseInt(el.dataset.decimals || '0', 10);
+    const comma = el.dataset.comma === 'true';
+    let current = parseFloat(el.dataset.count);
+    function tick() {
+      const bump = Math.floor(1 + Math.random() * 4); // +1…+4 per tick
+      current += bump;
+      el.dataset.count = current; // persist so re-activation keeps growing
+      el.textContent = formatNum(current, decimals, comma);
+      // Brief flash animation
+      el.classList.remove('tick');
+      // eslint-disable-next-line no-unused-expressions
+      el.offsetHeight;
+      el.classList.add('tick');
+      // Schedule next tick in 5–10 seconds (random)
+      const handle = setTimeout(tick, 5000 + Math.random() * 5000);
+      tickerHandles.set(el, handle);
+    }
+    const handle = setTimeout(tick, 4000 + Math.random() * 3000);
+    tickerHandles.set(el, handle);
+  }
+
+  function animateCount(el) {
+    const target = parseFloat(el.dataset.count ?? el.dataset.target ?? '0');
+    const decimals = parseInt(el.dataset.decimals || '0', 10);
+    const comma = el.dataset.comma === 'true';
+    const tick = el.dataset.tick === 'true';
+    // Larger numbers take a bit longer — feels weightier.
+    const duration = Math.min(2200, 1100 + Math.log10(Math.max(10, target)) * 250);
+    const start = performance.now();
+    function step(now) {
+      const t = Math.min(1, (now - start) / duration);
+      const v = target * easeInOut(t);
+      el.textContent = formatNum(v, decimals, comma);
+      if (t < 1) {
+        requestAnimationFrame(step);
+      } else {
+        // Tiny scale-bump on the hero stat when its counter lands.
+        const hero = el.closest('.hero-stat');
+        if (hero) {
+          hero.classList.remove('bump');
+          // eslint-disable-next-line no-unused-expressions
+          hero.offsetHeight;
+          hero.classList.add('bump');
+        }
+        // After initial count-up, kick off auto-incrementing ticker.
+        if (tick) startTicker(el);
+      }
+    }
+    el.textContent = formatNum(0, decimals, comma);
+    requestAnimationFrame(step);
+  }
+
+  function activate(idx) {
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.idx === idx));
+    panels.forEach(p => {
+      const isActive = p.dataset.idx === idx;
+      const wasActive = p.classList.contains('active');
+      p.classList.toggle('active', isActive);
+      // Re-run counters + sparkline draw only when this panel transitions to active.
+      if (isActive && !wasActive) {
+        p.querySelectorAll('[data-count], [data-target]').forEach(animateCount);
+        // Sparkline draw is CSS-driven via .active; force a reflow restart so re-activations replay.
+        p.querySelectorAll('.sparkline path.line').forEach((path) => {
+          path.style.transition = 'none';
+          path.style.strokeDashoffset = '1000';
+          // eslint-disable-next-line no-unused-expressions
+          path.getBoundingClientRect();
+          path.style.transition = '';
+          path.style.strokeDashoffset = '';
+        });
+      }
+    });
+  }
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const idx = tab.dataset.idx;
+      const trig = document.querySelector('.scroll-trigger[data-idx="' + idx + '"]');
+      if (trig) {
+        const r = trig.getBoundingClientRect();
+        const top = window.scrollY + r.top - window.innerHeight * 0.3;
+        window.scrollTo({ top, behavior: 'smooth' });
+      }
+    });
+  });
+
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) activate(e.target.dataset.idx);
+    });
+  }, { rootMargin: '-50% 0px -50% 0px' });
+  triggers.forEach(t => obs.observe(t));
+
+  // Run counters once for the panel that starts active in the HTML.
+  const initialActive = document.querySelector('.usecase-panel.active');
+  if (initialActive) {
+    initialActive.querySelectorAll('[data-count], [data-target]').forEach(animateCount);
+  }
+})();
+
+</script>
+
+<!-- INTEGRATION CODE -->
+<section id="integrations" class="py-32 text-white" style="background: linear-gradient(180deg, #060606 0%, #141414 50%, #060606 100%);">
+  <div class="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-14 items-center">
+    <!-- LEFT: header + pitch + CTA -->
+    <div>
+      <p class="text-sm font-medium text-white/45 mb-4 uppercase tracking-widest font-mono">Integration</p>
+      <h2 class="font-display text-4xl md:text-5xl font-bold mb-5 leading-[1.05] tracking-tight">
+        Integrate tonight<br/>with Single SDK.
+      </h2>
+      <p class="text-base text-white/55 mb-8 leading-relaxed max-w-md">
+        A simple, elegant integration so you can ship new agent channels in minutes — voice, SMS, email, browser, and agent-to-agent handoff through one consistent API.
+      </p>
+      <a href="#" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-[#0A0A0A] font-semibold text-sm hover:bg-white/90 transition-colors">
+        Read the docs
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
+      </a>
+    </div>
+
+    <!-- RIGHT: code block -->
+    <div class="rounded-2xl shadow-2xl p-6" style="background:#F5F4F1; box-shadow: 0 30px 60px -20px rgba(0,0,0,0.45);">
+      <pre class="font-mono text-sm text-[#0A0A0A] overflow-x-auto leading-relaxed">
+<span style="color:#0050C8;">import</span> { Agent } <span style="color:#0050C8;">from</span> <span style="color:#067A4E;">"agent-messenger"</span>;
+
+<span style="color:#0050C8;">const</span> sdr = <span style="color:#0050C8;">new</span> <span style="color:#B5179E;">Agent</span>(<span style="color:#067A4E;">"sdr"</span>);
+
+sdr.<span style="color:#0050C8;">on</span>(<span style="color:#067A4E;">"call"</span>, <span style="color:#0050C8;">async</span> (caller) => {
+  <span style="color:#0050C8;">const</span> lead = <span style="color:#0050C8;">await</span> sdr.<span style="color:#0050C8;">qualify</span>(caller);
+  <span style="color:#0050C8;">await</span> sdr.<span style="color:#0050C8;">handoff</span>(<span style="color:#067A4E;">"closer"</span>, { context: lead });
+});</pre>
+    </div>
+  </div>
+</section>
+
+<!-- STATS + GLOBAL MAP -->
+<section id="customers" class="py-36">
+  <div class="w-full px-6">
+    <div class="text-center mb-12">
+      <p class="text-sm font-medium text-[var(--text-muted)] mb-3 uppercase tracking-widest">Live worldwide</p>
+      <h2 class="font-display text-5xl md:text-6xl font-bold mb-3 leading-tight">
+        10M+ agent messages routed
+      </h2>
+      <p class="text-lg text-[var(--text-muted)]">Through Agent Messenger every month. From San Francisco to Singapore.</p>
+    </div>
+
+    <!-- 3D globe -->
+    <div id="globe-3d" class="mx-auto" style="width: 100%; max-width: 1100px; aspect-ratio: 2 / 1;"></div>
+
+    <!-- Bottom stats row -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-8 mt-12 text-center">
+      <div>
+        <div class="font-display text-5xl font-bold mb-2">
+          <span data-count="99.99" data-decimals="2" data-suffix="%">99.99%</span>
+        </div>
+        <div class="text-sm text-[var(--text-muted)]">Delivery SLA</div>
+      </div>
+      <div>
+        <div class="font-display text-5xl font-bold mb-2">
+          <span data-count="50" data-prefix="&lt;" data-suffix="ms">&lt;50ms</span>
+        </div>
+        <div class="text-sm text-[var(--text-muted)]">Median latency</div>
+      </div>
+      <div>
+        <div class="font-display text-5xl font-bold mb-2">
+          <span data-count="8">8</span>
+        </div>
+        <div class="text-sm text-[var(--text-muted)]">Channels</div>
+      </div>
+      <div>
+        <div class="font-display text-5xl font-bold mb-2">
+          <span data-count="40" data-suffix="+">40+</span>
+        </div>
+        <div class="text-sm text-[var(--text-muted)]">Countries live</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    const els = document.querySelectorAll('#customers [data-count]');
+    if (!els.length) return;
+
+    const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+
+    function format(el, value) {
+      const decimals = parseInt(el.dataset.decimals || '0', 10);
+      const prefix = el.dataset.prefix || '';
+      const suffix = el.dataset.suffix || '';
+      return prefix + value.toFixed(decimals) + suffix;
+    }
+
+    function animate(el) {
+      const target = parseFloat(el.dataset.count);
+      const duration = 1400;
+      const start = performance.now();
+      function step(now) {
+        const t = Math.min(1, (now - start) / duration);
+        el.textContent = format(el, target * easeOut(t));
+        if (t < 1) requestAnimationFrame(step);
+      }
+      // Reset to zero just before starting so the count-up reads from 0 → target.
+      el.textContent = format(el, 0);
+      requestAnimationFrame(step);
+    }
+
+    // Reduced motion: jump straight to final value, skip animation.
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const seen = new WeakSet();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting && !seen.has(e.target)) {
+          seen.add(e.target);
+          if (reduce) {
+            e.target.textContent = format(e.target, parseFloat(e.target.dataset.count));
+          } else {
+            animate(e.target);
+          }
+        }
+      });
+    }, { threshold: 0.45 });
+
+    els.forEach((el) => io.observe(el));
+  })();
+  </script>
+</section>
+
+<!-- FAQ -->
+<section class="py-32 bg-[var(--bg)]">
+  <div class="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-16 lg:gap-24 items-start">
+    <!-- LEFT: sticky title + description -->
+    <div class="lg:sticky lg:top-32">
+      <p class="text-sm font-medium text-[var(--text-muted)] mb-4 uppercase tracking-widest font-mono">FAQ</p>
+      <h2 class="font-display text-4xl md:text-5xl font-bold leading-[1.05] mb-5 tracking-tight">
+        Frequently asked questions.
+      </h2>
+      <p class="text-base text-[var(--text-muted)] leading-relaxed max-w-md">
+        Common questions about Agent Messenger, how it integrates with your stack, and what it costs.
+      </p>
+    </div>
+
+    <!-- RIGHT: Accordion list -->
+    <div class="space-y-3">
+      <details class="card rounded-2xl p-6">
+        <summary class="flex items-center justify-between cursor-pointer gap-4">
+          <span class="font-display font-semibold text-lg">How is this different from Twilio?</span>
+          <span class="faq-icon shrink-0 w-9 h-9 rounded-full bg-[var(--bg-soft)] flex items-center justify-center text-xl font-light">+</span>
+        </summary>
+        <p class="mt-4 text-[var(--text-muted)] leading-relaxed">
+          Twilio gives you raw channels. Agent Messenger gives you a single agent-aware SDK across channels — plus inter-agent handoffs, audit-grade logs, and replay. Built specifically for autonomous agents, not human operators.
+        </p>
+      </details>
+      <details class="card rounded-2xl p-6">
+        <summary class="flex items-center justify-between cursor-pointer gap-4">
+          <span class="font-display font-semibold text-lg">What frameworks do you support?</span>
+          <span class="faq-icon shrink-0 w-9 h-9 rounded-full bg-[var(--bg-soft)] flex items-center justify-center text-xl font-light">+</span>
+        </summary>
+        <p class="mt-4 text-[var(--text-muted)] leading-relaxed">
+          OpenAI Agents SDK, Anthropic Claude, LangGraph, CrewAI, Mastra, Vercel AI SDK, and custom orchestrators via raw HTTP / OpenTelemetry.
+        </p>
+      </details>
+      <details class="card rounded-2xl p-6">
+        <summary class="flex items-center justify-between cursor-pointer gap-4">
+          <span class="font-display font-semibold text-lg">Are you SOC 2 compliant?</span>
+          <span class="faq-icon shrink-0 w-9 h-9 rounded-full bg-[var(--bg-soft)] flex items-center justify-center text-xl font-light">+</span>
+        </summary>
+        <p class="mt-4 text-[var(--text-muted)] leading-relaxed">
+          SOC 2 Type I in progress. HIPAA BAA available for healthcare customers. Audit logs retained 7 years for regulated industries.
+        </p>
+      </details>
+      <details class="card rounded-2xl p-6">
+        <summary class="flex items-center justify-between cursor-pointer gap-4">
+          <span class="font-display font-semibold text-lg">How does pricing work?</span>
+          <span class="faq-icon shrink-0 w-9 h-9 rounded-full bg-[var(--bg-soft)] flex items-center justify-center text-xl font-light">+</span>
+        </summary>
+        <p class="mt-4 text-[var(--text-muted)] leading-relaxed">
+          Free tier for indie developers. Team plan $99/mo. Enterprise — contact sales.
+        </p>
+      </details>
+      <details class="card rounded-2xl p-6">
+        <summary class="flex items-center justify-between cursor-pointer gap-4">
+          <span class="font-display font-semibold text-lg">Can I self-host?</span>
+          <span class="faq-icon shrink-0 w-9 h-9 rounded-full bg-[var(--bg-soft)] flex items-center justify-center text-xl font-light">+</span>
+        </summary>
+        <p class="mt-4 text-[var(--text-muted)] leading-relaxed">
+          Open-source SDK + local viewer free forever. Enterprise self-hosted backend available on Team and Enterprise tiers.
+        </p>
+      </details>
+      <details class="card rounded-2xl p-6">
+        <summary class="flex items-center justify-between cursor-pointer gap-4">
+          <span class="font-display font-semibold text-lg">How long does integration take?</span>
+          <span class="faq-icon shrink-0 w-9 h-9 rounded-full bg-[var(--bg-soft)] flex items-center justify-center text-xl font-light">+</span>
+        </summary>
+        <p class="mt-4 text-[var(--text-muted)] leading-relaxed">
+          Most teams ship a working integration in under an afternoon. Python, TypeScript, and Go SDKs all auto-discover your existing agent framework.
+        </p>
+      </details>
+      <details class="card rounded-2xl p-6">
+        <summary class="flex items-center justify-between cursor-pointer gap-4">
+          <span class="font-display font-semibold text-lg">I have more questions — who do I contact?</span>
+          <span class="faq-icon shrink-0 w-9 h-9 rounded-full bg-[var(--bg-soft)] flex items-center justify-center text-xl font-light">+</span>
+        </summary>
+        <p class="mt-4 text-[var(--text-muted)] leading-relaxed">
+          Drop us a line at hello@agentmessenger.dev — we typically respond within a few hours.
+        </p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA — Boxo-style dark rounded card with concentric oval rings -->
+<section class="px-6 pt-10 pb-16">
+  <div class="cta-card max-w-7xl mx-auto rounded-[2rem] relative overflow-hidden text-center text-white"
+       style="background: #0E0E0E;">
+    <!-- Concentric oval rings — sonar-style backdrop -->
+    <svg class="cta-rings absolute inset-0 w-full h-full" viewBox="0 0 1200 600"
+         preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g fill="none" stroke="white" stroke-width="1">
+        <ellipse cx="600" cy="300" rx="90"  ry="45"  stroke-opacity="0.10"/>
+        <ellipse cx="600" cy="300" rx="180" ry="90"  stroke-opacity="0.085"/>
+        <ellipse cx="600" cy="300" rx="270" ry="135" stroke-opacity="0.072"/>
+        <ellipse cx="600" cy="300" rx="360" ry="180" stroke-opacity="0.060"/>
+        <ellipse cx="600" cy="300" rx="450" ry="225" stroke-opacity="0.050"/>
+        <ellipse cx="600" cy="300" rx="540" ry="270" stroke-opacity="0.040"/>
+        <ellipse cx="600" cy="300" rx="630" ry="315" stroke-opacity="0.032"/>
+        <ellipse cx="600" cy="300" rx="720" ry="360" stroke-opacity="0.025"/>
+        <ellipse cx="600" cy="300" rx="810" ry="405" stroke-opacity="0.018"/>
+      </g>
+    </svg>
+
+    <div class="relative py-24 md:py-28 px-6">
+      <h2 class="font-display text-4xl md:text-6xl font-bold leading-[1.02] mb-6 tracking-tight">
+        Built for the agent-native stack.
+      </h2>
+      <p class="text-base md:text-lg text-white/55 max-w-2xl mx-auto mb-10 leading-relaxed">
+        Take the first step toward agent-native communication.<br class="hidden md:inline"/>
+        Book a walkthrough today to see how Agent Messenger fits into your stack.
+      </p>
+      <a href="get-started.html"
+         class="inline-flex items-center gap-2 bg-white text-[#0A0A0A] pill px-7 py-3 font-medium text-sm hover:bg-white/90 transition-colors">
+        Get Started
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer id="company" class="border-t border-[var(--border)] py-16 bg-[var(--bg)]">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="grid md:grid-cols-5 gap-8 mb-12">
+      <div class="md:col-span-2">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-9 h-9 rounded-xl bg-[#0A0A0A] flex items-center justify-center">
+            <span class="font-display font-black text-white text-lg">A</span>
+          </div>
+          <span class="font-display text-xl font-bold">Agent Messenger</span>
+        </div>
+        <p class="text-sm text-[var(--text-muted)] max-w-xs">
+          The communication layer for autonomous AI agents.
+        </p>
+      </div>
+      <div>
+        <div class="text-sm font-bold mb-4">Product</div>
+        <ul class="space-y-2 text-sm text-[var(--text-muted)]">
+          <li><a href="#" class="hover:text-black">Features</a></li>
+          <li><a href="#" class="hover:text-black">Integrations</a></li>
+          <li><a href="#" class="hover:text-black">Pricing</a></li>
+          <li><a href="#" class="hover:text-black">Changelog</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="text-sm font-bold mb-4">Developers</div>
+        <ul class="space-y-2 text-sm text-[var(--text-muted)]">
+          <li><a href="#" class="hover:text-black">Docs</a></li>
+          <li><a href="#" class="hover:text-black">API reference</a></li>
+          <li><a href="#" class="hover:text-black">GitHub</a></li>
+          <li><a href="#" class="hover:text-black">Status</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="text-sm font-bold mb-4">Company</div>
+        <ul class="space-y-2 text-sm text-[var(--text-muted)]">
+          <li><a href="#" class="hover:text-black">About</a></li>
+          <li><a href="#" class="hover:text-black">Careers</a></li>
+          <li><a href="#" class="hover:text-black">Contact</a></li>
+          <li><a href="#" class="hover:text-black">X / Twitter</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="pt-8 border-t border-[var(--border)] flex flex-col md:flex-row justify-between gap-4 text-xs text-[var(--text-muted)]">
+      <div>© 2026 Agent Messenger Inc. All rights reserved.</div>
+      <div class="flex gap-6">
+        <a href="#" class="hover:text-black">Privacy</a>
+        <a href="#" class="hover:text-black">Terms</a>
+        <a href="#" class="hover:text-black">Security</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module">
+async function initHero3D() {
+  try {
+    const THREE = await import('three');
+    const { RoundedBoxGeometry } = await import('three/addons/geometries/RoundedBoxGeometry.js');
+
+    const mount = document.getElementById('hero-3d');
+    if (!mount) { console.error('[hero-3d] mount not found'); return; }
+
+    const getSize = () => {
+      const w = mount.clientWidth || 480;
+      return Math.max(320, Math.min(w, 560));
+    };
+    let s = getSize();
+    console.log('[hero-3d] initial size:', s);
+
+    const scene = new THREE.Scene();
+    scene.background = null;
+
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+    camera.position.set(0, 0, 11);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(s, s);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.3;
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    mount.appendChild(renderer.domElement);
+
+    // Bright equirectangular procedural env — 2:1 ratio is critical
+    const envCanvas = document.createElement('canvas');
+    envCanvas.width = 1024; envCanvas.height = 512;
+    const ctx = envCanvas.getContext('2d');
+    // Dark base for stronger contrast with neon lights
+    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, '#2a1a3a');
+    grad.addColorStop(0.5, '#1a1428');
+    grad.addColorStop(1, '#241a2e');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1024, 512);
+    // Saturated neon lights — these become the brilliant reflections on cubes
+    const lights = [
+      { x: 80,   y: 80,  r: 220, c: '#ff00cc' },
+      { x: 280,  y: 60,  r: 200, c: '#9d00ff' },
+      { x: 480,  y: 100, r: 240, c: '#00d4ff' },
+      { x: 700,  y: 70,  r: 200, c: '#ff6b00' },
+      { x: 900,  y: 100, r: 220, c: '#ffe600' },
+      { x: 150,  y: 360, r: 260, c: '#00ff88' },
+      { x: 380,  y: 420, r: 240, c: '#ff0066' },
+      { x: 600,  y: 380, r: 260, c: '#0055ff' },
+      { x: 830,  y: 420, r: 240, c: '#ff00aa' },
+      // Bright white hot spots for specular highlights
+      { x: 200,  y: 200, r: 80,  c: '#ffffff' },
+      { x: 760,  y: 280, r: 90,  c: '#ffffff' },
+    ];
+    lights.forEach(l => {
+      const r = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
+      r.addColorStop(0, l.c);
+      r.addColorStop(0.4, l.c + 'cc');
+      r.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = r;
+      ctx.fillRect(0, 0, 1024, 512);
+    });
+    ctx.globalCompositeOperation = 'source-over';
+    const envTex = new THREE.CanvasTexture(envCanvas);
+    envTex.mapping = THREE.EquirectangularReflectionMapping;
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+    scene.environment = pmrem.fromEquirectangular(envTex).texture;
+    envTex.dispose();
+    pmrem.dispose();
+
+    const key = new THREE.DirectionalLight(0xffffff, 1.2);
+    key.position.set(4, 6, 5);
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xa0c8ff, 0.6);
+    fill.position.set(-5, -2, 3);
+    scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xffb088, 0.5);
+    rim.position.set(0, -5, -3);
+    scene.add(rim);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.2));
+
+    const group = new THREE.Group();
+    scene.add(group);
+
+    // Rounded box — bigger radius for visible bevels
+    const geo = new RoundedBoxGeometry(1, 1, 1, 8, 0.16);
+
+    function makeMat(hueShift = 0) {
+      return new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(0x0d0d0d),
+        metalness: 1.0,
+        roughness: 0.08,
+        envMapIntensity: 3.0,
+        iridescence: 1.0,
+        iridescenceIOR: 1.8,
+        iridescenceThicknessRange: [100 + hueShift, 1100 + hueShift],
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        reflectivity: 1.0,
+        anisotropy: 0.5,
+        anisotropyRotation: Math.PI / 4,
+      });
+    }
+
+    // Asymmetric 3D scatter — natural depth, no two cubes at same plane
+    const positions = [
+      { x: -1.55, y:  1.05, z:  0.4, rx:  0.25, ry: -0.4, rz:  0.1, hue:   0 },
+      { x:  0.15, y:  1.45, z: -0.5, rx: -0.15, ry:  0.5, rz: -0.1, hue: 120 },
+      { x:  1.60, y:  0.85, z:  0.2, rx:  0.3,  ry: -0.2, rz:  0.2, hue: 240 },
+      { x: -1.45, y: -0.95, z: -0.4, rx: -0.2,  ry:  0.6, rz: -0.15, hue: 360 },
+      { x:  0.05, y: -1.40, z:  0.5, rx:  0.4,  ry: -0.5, rz:  0.05, hue: 480 },
+      { x:  1.50, y: -0.70, z: -0.3, rx: -0.3,  ry:  0.3, rz:  0.2, hue: 600 },
+    ];
+
+    const cubes = positions.map((p, i) => {
+      const m = new THREE.Mesh(geo, makeMat(p.hue));
+      m.position.set(p.x, p.y, p.z);
+      m.rotation.set(p.rx, p.ry, p.rz);
+      m.scale.setScalar(1.1);
+      m.userData = { basePos: { ...p }, phase: i * 1.0 };
+      group.add(m);
+      return m;
+    });
+
+    // Mouse parallax — cluster tilts toward cursor
+    const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+    window.addEventListener('mousemove', (e) => {
+      const rect = mount.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      mouse.tx = (e.clientX - cx) / (window.innerWidth * 0.5);
+      mouse.ty = (e.clientY - cy) / (window.innerHeight * 0.5);
+    });
+    window.addEventListener('mouseleave', () => { mouse.tx = 0; mouse.ty = 0; });
+
+    let t = 0;
+    function animate() {
+      t += 0.005;
+
+      mouse.x += (mouse.tx - mouse.x) * 0.05;
+      mouse.y += (mouse.ty - mouse.y) * 0.05;
+
+      // Group: idle sway + mouse parallax — NO scale animation
+      group.rotation.y = Math.sin(t * 0.35) * 0.22 + mouse.x * 0.45;
+      group.rotation.x = Math.cos(t * 0.28) * 0.04 - mouse.y * 0.25;
+
+      cubes.forEach((c, i) => {
+        const b = c.userData.basePos;
+        const ph = c.userData.phase;
+
+        // Small drift — keeps cubes from overlapping (amplitudes < gap to neighbor)
+        c.position.x = b.x + Math.cos(t * 1.1 + ph) * 0.03;
+        c.position.y = b.y + Math.sin(t * 1.3 + ph) * 0.04;
+        c.position.z = Math.sin(t * 0.7 + ph) * 0.08;
+
+        // Spin in place on multiple axes — no scale change
+        c.rotation.y += 0.0025 + i * 0.0004;
+        c.rotation.x += 0.0015 + (i % 2 ? 0.0006 : -0.0006);
+        c.rotation.z = Math.sin(t * 0.5 + ph) * 0.1;
+
+        // Fixed scale — no breathing, no pulse
+        c.scale.setScalar(1.05);
+      });
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    function resize() {
+      const ns = getSize();
+      renderer.setSize(ns, ns);
+      camera.aspect = 1;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resize);
+    // Re-size shortly after init in case layout shifted
+    setTimeout(resize, 100);
+
+    console.log('[hero-3d] init OK');
+
+    // Pass the ENV CANVAS (not PMREM texture) so each tile renderer can PMREM it itself.
+    // PMREM textures are renderer-specific — they don't transfer across WebGL contexts.
+    const tileEls = document.querySelectorAll('[data-tile-cube]');
+    tileEls.forEach((el) => {
+      const idx = parseInt(el.dataset.tileCube, 10);
+      initTileCube(THREE, RoundedBoxGeometry, envCanvas, el, idx);
+    });
+  } catch (err) {
+    console.error('[hero-3d] init failed:', err);
+    const mount = document.getElementById('hero-3d');
+    if (mount) {
+      mount.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#666;font-family:Inter,sans-serif;text-align:center;padding:24px;font-size:14px;">3D viewport failed to initialize.<br>Check browser console.</div>';
+    }
+  }
+}
+
+function initTileCube(THREE, RoundedBoxGeometry, envCanvas, mountEl, idx) {
+  try {
+    const w = mountEl.clientWidth || 80;
+    const h = mountEl.clientHeight || 80;
+
+    const scene = new THREE.Scene();
+    scene.background = null;
+
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    camera.position.set(0, 0, 3.0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // Oversample 2.5x — buffer stays crisp when CSS scales container up on hover
+    renderer.setSize(w * 2.5, h * 2.5, false);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.5;
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    mountEl.appendChild(renderer.domElement);
+
+    // Generate env on THIS renderer (PMREM textures don't cross WebGL contexts)
+    const envTex = new THREE.CanvasTexture(envCanvas);
+    envTex.mapping = THREE.EquirectangularReflectionMapping;
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+    scene.environment = pmrem.fromEquirectangular(envTex).texture;
+    envTex.dispose();
+    pmrem.dispose();
+
+    // Bright lighting setup so iridescent silver shows through
+    const k = new THREE.DirectionalLight(0xffffff, 2.0);
+    k.position.set(3, 4, 5);
+    scene.add(k);
+    const f = new THREE.DirectionalLight(0xc8d8ff, 1.0);
+    f.position.set(-4, -2, 3);
+    scene.add(f);
+    const r = new THREE.DirectionalLight(0xffd5b0, 0.8);
+    r.position.set(0, -4, -2);
+    scene.add(r);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+
+    // Abstract decorative shapes — one per tile, no semantic mapping.
+    let geo;
+    let extraRX = 0, extraRY = 0, extraRZ = 0;
+    switch (idx) {
+      case 0:
+        geo = new THREE.TorusKnotGeometry(0.46, 0.16, 140, 18, 2, 3);
+        extraRX = 0.3; extraRY = 0.4;
+        break;
+      case 1:
+        geo = new THREE.IcosahedronGeometry(0.82, 0);
+        extraRX = 0.4; extraRY = -0.2; extraRZ = 0.15;
+        break;
+      case 2:
+        geo = new THREE.SphereGeometry(0.78, 48, 32);
+        break;
+      case 3:
+        geo = new THREE.CapsuleGeometry(0.38, 0.6, 16, 32);
+        extraRZ = -0.35; extraRX = 0.2;
+        break;
+      case 4:
+        geo = new THREE.OctahedronGeometry(0.88, 0);
+        extraRX = 0.3; extraRY = 0.3; extraRZ = 0.18;
+        break;
+      case 5:
+        geo = new THREE.DodecahedronGeometry(0.78, 0);
+        extraRX = 0.25; extraRY = -0.3;
+        break;
+      case 6:
+        geo = new THREE.TorusGeometry(0.62, 0.22, 20, 56);
+        extraRX = Math.PI / 2.6;
+        extraRY = 0.35;
+        break;
+      case 7:
+        geo = new THREE.TorusKnotGeometry(0.42, 0.13, 150, 20, 3, 4);
+        extraRX = 0.2; extraRY = -0.3;
+        break;
+      default:
+        geo = new THREE.SphereGeometry(0.8, 48, 32);
+    }
+
+    // Bright iridescent chrome — light base so small shapes show rainbow
+    const hueShift = idx * 100;
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(0xcccccc),
+      metalness: 1.0,
+      roughness: 0.18,
+      envMapIntensity: 2.2,
+      iridescence: 1.0,
+      iridescenceIOR: 1.6,
+      iridescenceThicknessRange: [200 + hueShift, 900 + hueShift],
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+      reflectivity: 1.0,
+    });
+
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.scale.setScalar(1.15);
+    scene.add(mesh);
+
+
+    // Per-shape constant rotation + continuous Y spin
+    mesh.rotation.x = -0.3 + extraRX;
+    mesh.rotation.y = extraRY;
+    mesh.rotation.z = extraRZ;
+    function loop() {
+      mesh.rotation.y += 0.008;
+      renderer.render(scene, camera);
+      requestAnimationFrame(loop);
+    }
+    loop();
+
+    function resize() {
+      const nw = mountEl.clientWidth || 80;
+      renderer.setSize(nw, nw);
+    }
+    window.addEventListener('resize', resize);
+  } catch (e) {
+    console.error('[tile-cube ' + idx + '] init failed:', e);
+  }
+}
+
+async function initGlobe() {
+  try {
+    const THREE = await import('three');
+    const mount = document.getElementById('globe-3d');
+    if (!mount) return;
+
+    const W = mount.clientWidth || 800;
+    const H = W / 2;
+
+    const scene = new THREE.Scene();
+    scene.background = null;
+
+    const camera = new THREE.PerspectiveCamera(28, W / H, 0.1, 100);
+    camera.position.set(0, 0.45, 4.4);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // updateStyle=false → don't overwrite the 100%/100% CSS we set just below.
+    renderer.setSize(W, H, false);
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    mount.appendChild(renderer.domElement);
+
+    const globe = new THREE.Group();
+    scene.add(globe);
+
+    const R = 1.0;
+
+    // Occluder sphere — matches page background so back-side dots disappear.
+    const bgVar = getComputedStyle(document.body).getPropertyValue('--bg').trim();
+    const bgColor = bgVar || '#F5F4F1';
+    const occluder = new THREE.Mesh(
+      new THREE.SphereGeometry(R * 0.985, 64, 48),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(bgColor) })
+    );
+    globe.add(occluder);
+
+    // Continent polygons in equirectangular space (1000 wide × 500 tall).
+    const polygons = [
+      [[120,115],[160,100],[210,98],[255,108],[290,120],[305,140],[308,170],[305,200],[290,230],[270,250],[250,255],[225,250],[200,245],[175,240],[155,225],[140,210],[125,185],[118,160],[120,135]],
+      [[240,260],[260,265],[275,285],[260,295],[245,285]],
+      [[355,90],[400,85],[418,105],[412,135],[388,145],[360,135],[352,110]],
+      [[270,280],[300,275],[330,290],[348,315],[362,350],[358,385],[340,410],[315,418],[295,400],[280,370],[272,335],[268,305]],
+      [[450,120],[490,108],[535,112],[570,118],[582,138],[578,160],[562,178],[535,192],[510,200],[488,195],[470,180],[460,160],[455,140]],
+      [[440,135],[460,128],[465,162],[450,170],[438,160]],
+      [[510,90],[540,85],[558,105],[552,130],[530,128],[515,110]],
+      [[490,215],[522,212],[558,222],[588,245],[602,275],[605,310],[595,345],[578,372],[558,388],[538,395],[518,388],[500,365],[490,330],[483,290],[486,250]],
+      [[608,335],[620,335],[622,365],[612,370]],
+      [[565,100],[615,90],[670,88],[730,95],[790,105],[845,118],[875,140],[885,170],[875,200],[855,222],[820,238],[785,248],[750,260],[720,268],[695,258],[665,242],[640,225],[618,212],[598,195],[582,170],[572,142],[568,118]],
+      [[648,232],[688,235],[695,265],[678,290],[658,275],[650,255]],
+      [[718,278],[755,288],[790,300],[800,318],[778,328],[745,322],[720,310]],
+      [[795,265],[810,270],[815,295],[802,300],[796,280]],
+      [[828,193],[850,193],[870,215],[858,235],[835,225],[828,208]],
+      [[810,358],[860,352],[895,365],[908,388],[895,408],[860,415],[825,408],[810,388]],
+      [[855,420],[875,422],[872,438],[858,435]],
+      [[895,390],[915,395],[920,420],[902,420]]
+    ];
+
+    function pointInPoly(x, y, poly) {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i][0], yi = poly[i][1];
+        const xj = poly[j][0], yj = poly[j][1];
+        const intersect = ((yi > y) !== (yj > y)) &&
+          (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function svgToVec3(x, y, radius) {
+      const lon = (x / 1000) * 2 * Math.PI - Math.PI;
+      const lat = Math.PI / 2 - (y / 500) * Math.PI;
+      return new THREE.Vector3(
+        radius * Math.cos(lat) * Math.sin(lon),
+        radius * Math.sin(lat),
+        radius * Math.cos(lat) * Math.cos(lon)
+      );
+    }
+
+    function latLonToVec3(lat, lon, radius) {
+      const phi = lat * Math.PI / 180;
+      const lambda = lon * Math.PI / 180;
+      return new THREE.Vector3(
+        radius * Math.cos(phi) * Math.sin(lambda),
+        radius * Math.sin(phi),
+        radius * Math.cos(phi) * Math.cos(lambda)
+      );
+    }
+
+    // Build land dots — sample the polygons on a fine equirectangular grid.
+    const landPositions = [];
+    const step = 2;
+    for (let x = 0; x <= 1000; x += step) {
+      for (let y = 0; y <= 500; y += step) {
+        for (let i = 0; i < polygons.length; i++) {
+          if (pointInPoly(x, y, polygons[i])) {
+            const p = svgToVec3(x, y, R * 1.005);
+            landPositions.push(p.x, p.y, p.z);
+            break;
+          }
+        }
+      }
+    }
+    const landGeo = new THREE.BufferGeometry();
+    landGeo.setAttribute('position', new THREE.Float32BufferAttribute(landPositions, 3));
+    const landMat = new THREE.PointsMaterial({
+      color: 0x1A1A1A,
+      size: 0.009,
+      sizeAttenuation: true,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false
+    });
+    globe.add(new THREE.Points(landGeo, landMat));
+
+    // Hub cities.
+    const hubs = [
+      { name: 'SF',         lat: 37.77,  lon: -122.42 },
+      { name: 'NYC',        lat: 40.71,  lon: -74.01 },
+      { name: 'Sao Paulo',  lat: -23.55, lon: -46.63 },
+      { name: 'London',     lat: 51.5,   lon: -0.13 },
+      { name: 'Moscow',     lat: 55.75,  lon: 37.6 },
+      { name: 'Cairo',      lat: 30.04,  lon: 31.23 },
+      { name: 'Lagos',      lat: 6.5,    lon: 3.4 },
+      { name: 'Cape Town',  lat: -33.92, lon: 18.42 },
+      { name: 'Dubai',      lat: 25.07,  lon: 55.30 },
+      { name: 'Mumbai',     lat: 19.08,  lon: 72.88 },
+      { name: 'Singapore',  lat: 1.35,   lon: 103.82 },
+      { name: 'Tokyo',      lat: 35.68,  lon: 139.76 },
+      { name: 'Beijing',    lat: 39.90,  lon: 116.40 },
+      { name: 'Seoul',      lat: 37.56,  lon: 126.98 },
+      { name: 'Sydney',     lat: -33.86, lon: 151.21 }
+    ];
+    const hubMat = new THREE.MeshBasicMaterial({ color: 0x0A0A0A });
+    const hubGeo = new THREE.SphereGeometry(0.018, 16, 12);
+    const hubMap = {};
+    hubs.forEach(h => {
+      const p = latLonToVec3(h.lat, h.lon, R * 1.015);
+      const m = new THREE.Mesh(hubGeo, hubMat);
+      m.position.copy(p);
+      globe.add(m);
+      hubMap[h.name] = p;
+    });
+
+    // Great-circle arcs between hubs.
+    const arcPairs = [
+      ['SF','NYC'], ['NYC','London'], ['London','Moscow'],
+      ['London','Dubai'], ['Dubai','Mumbai'], ['Mumbai','Singapore'],
+      ['Singapore','Tokyo'], ['Singapore','Sydney'], ['Tokyo','SF'],
+      ['NYC','Sao Paulo'], ['Sao Paulo','Lagos'], ['Cairo','Dubai'],
+      ['Lagos','Cape Town'], ['Tokyo','Seoul'], ['Tokyo','Beijing'],
+      ['Cape Town','Mumbai']
+    ];
+    const arcMat = new THREE.LineBasicMaterial({
+      color: 0x0A0A0A, transparent: true, opacity: 0.28
+    });
+    const pulseGeo = new THREE.SphereGeometry(0.014, 12, 10);
+    const arcs = []; // { pts, pulse, offset, speed }
+    arcPairs.forEach(([a, b], idx) => {
+      const A = hubMap[a], B = hubMap[b];
+      if (!A || !B) return;
+      const An = A.clone().normalize();
+      const Bn = B.clone().normalize();
+      const omega = Math.acos(Math.max(-1, Math.min(1, An.dot(Bn))));
+      const sinOmega = Math.sin(omega);
+      const segments = 64;
+      const pts = [];
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments;
+        let p;
+        if (sinOmega < 1e-6) {
+          p = An.clone();
+        } else {
+          const sA = Math.sin((1 - t) * omega) / sinOmega;
+          const sB = Math.sin(t * omega) / sinOmega;
+          p = An.clone().multiplyScalar(sA).add(Bn.clone().multiplyScalar(sB));
+        }
+        const arcH = 0.13 * Math.sin(t * Math.PI) * Math.min(1, omega / 1.6);
+        p.normalize().multiplyScalar(R * (1.01 + arcH));
+        pts.push(p);
+      }
+      const g = new THREE.BufferGeometry().setFromPoints(pts);
+      globe.add(new THREE.Line(g, arcMat));
+
+      // Travelling impulse along this arc — staggered phase, varied speed.
+      const pulseMat = new THREE.MeshBasicMaterial({
+        color: 0x0A0A0A,
+        transparent: true,
+        opacity: 0
+      });
+      const pulse = new THREE.Mesh(pulseGeo, pulseMat);
+      globe.add(pulse);
+      arcs.push({
+        pts,
+        pulse,
+        offset: (idx * 0.137) % 1,
+        speed: 0.18 + ((idx * 7) % 11) * 0.012
+      });
+    });
+
+    // Axial tilt + initial yaw so Europe/Africa sit roughly center on first paint.
+    globe.rotation.x = 0.22;
+    globe.rotation.y = -0.55;
+
+    function loop() {
+      globe.rotation.y += 0.0022;
+
+      // Advance each impulse along its arc and fade it in/out near endpoints.
+      const t = performance.now() * 0.001;
+      for (let i = 0; i < arcs.length; i++) {
+        const arc = arcs[i];
+        const phase = (t * arc.speed + arc.offset) % 1;
+        const idxF = phase * (arc.pts.length - 1);
+        const i0 = Math.floor(idxF);
+        const f = idxF - i0;
+        const p1 = arc.pts[i0];
+        const p2 = arc.pts[Math.min(i0 + 1, arc.pts.length - 1)];
+        arc.pulse.position.lerpVectors(p1, p2, f);
+        // sin-curve fade so the pulse is invisible at the endpoints (no "pop").
+        arc.pulse.material.opacity = Math.sin(phase * Math.PI) * 0.95;
+      }
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(loop);
+    }
+    loop();
+
+    function resize() {
+      const nw = mount.clientWidth || 800;
+      const nh = nw / 2;
+      // Pass updateStyle=false so three.js doesn't clobber our CSS sizing.
+      renderer.setSize(nw, nh, false);
+      camera.aspect = nw / nh;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resize);
+    // ResizeObserver catches container-driven resizes (e.g. sidebar toggles, font load)
+    // that don't trigger a window resize event.
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(resize).observe(mount);
+    }
+  } catch (err) {
+    console.error('[globe-3d] init failed:', err);
+  }
+}
+
+function bootHero() {
+  initHero3D();
+  initGlobe();
+}
+
+// Start as soon as DOM is parsed — don't wait for all images / async resources.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootHero);
+} else {
+  bootHero();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# Agent Messenger — robots.txt
+# Site is intentionally agent-friendly. See /llms.txt and /.well-known/agent-manifest.json
+
+User-agent: *
+Allow: /
+
+# AI crawlers welcome
+User-agent: GPTBot
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: Claude-Web
+Allow: /
+User-agent: anthropic-ai
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Google-Extended
+Allow: /
+User-agent: CCBot
+Allow: /
+
+Sitemap: /sitemap.xml

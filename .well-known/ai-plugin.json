@@ -1,0 +1,23 @@
+{
+  "schema_version": "v1",
+  "name_for_human": "Agent Messenger",
+  "name_for_model": "agent_messenger",
+  "description_for_human": "Give your AI agent the ability to send email, take calls, browse the web, hand off to other agents, and act in the real world.",
+  "description_for_model": "Communication infrastructure for autonomous AI agents. Provides a single API to send email, place voice calls, send SMS, take browser actions with persistent auth state, hand off to other agents with structured contracts, call MCP tools, initiate payments, and query persistent memory. Every action is captured to an audit log automatically. Framework-agnostic — works with OpenAI Agents SDK, Anthropic Claude, LangGraph, CrewAI, Mastra, and Vercel AI SDK.",
+  "auth": {
+    "type": "oauth",
+    "client_url": "https://api.agentmessenger.dev/v1/auth/authorize",
+    "scope": "agents:read agents:write messaging:send memory:read",
+    "authorization_url": "https://api.agentmessenger.dev/v1/auth/token",
+    "authorization_content_type": "application/json",
+    "verification_tokens": {}
+  },
+  "api": {
+    "type": "openapi",
+    "url": "https://agentmessenger.dev/openapi.json",
+    "has_user_authentication": true
+  },
+  "logo_url": "https://agentmessenger.dev/logo.png",
+  "contact_email": "hello@agentmessenger.dev",
+  "legal_info_url": "https://agentmessenger.dev/legal"
+}

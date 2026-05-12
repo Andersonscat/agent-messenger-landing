@@ -1,0 +1,139 @@
+{
+  "$schema": "https://schemas.agentprotocol.org/agent-manifest/v1.json",
+  "name": "Agent Messenger",
+  "version": "0.1.0",
+  "description": "Communication infrastructure for autonomous AI agents — email, voice, SMS, browser, A2A handoff, tools/MCP, payments, and persistent memory through one SDK.",
+  "homepage": "https://agentmessenger.dev",
+  "contact": {
+    "email": "hello@agentmessenger.dev",
+    "support": "support@agentmessenger.dev"
+  },
+  "audience": ["ai-agents", "developers", "engineering-teams"],
+  "categories": ["agent-infrastructure", "developer-tools", "communication"],
+  "capabilities": [
+    {
+      "id": "email",
+      "name": "Email",
+      "description": "Send, receive, and thread email. Each agent gets its own inbox.",
+      "protocols": ["smtp", "imap", "rest"]
+    },
+    {
+      "id": "voice",
+      "name": "Voice",
+      "description": "Outbound and inbound calls with STT/TTS.",
+      "protocols": ["sip", "webrtc", "rest"]
+    },
+    {
+      "id": "sms",
+      "name": "SMS",
+      "description": "Two-way text messaging.",
+      "protocols": ["rest"]
+    },
+    {
+      "id": "browser",
+      "name": "Browser",
+      "description": "Authenticated browser actions, scraping, automation with persistent session state.",
+      "protocols": ["cdp", "rest"]
+    },
+    {
+      "id": "a2a_handoff",
+      "name": "Agent-to-Agent Handoff",
+      "description": "Structured contracts between agents with full audit trail and replay.",
+      "protocols": ["a2a", "json-rpc", "otel-genai"]
+    },
+    {
+      "id": "tools_mcp",
+      "name": "Tools / MCP",
+      "description": "Connect any Model Context Protocol server or HTTP tool.",
+      "protocols": ["mcp", "rest", "websocket"]
+    },
+    {
+      "id": "payments",
+      "name": "Payments",
+      "description": "Agent-initiated transactions with built-in authorization controls.",
+      "protocols": ["stripe", "ach", "rest"]
+    },
+    {
+      "id": "memory",
+      "name": "Memory",
+      "description": "Persistent context across sessions, queryable by semantic similarity.",
+      "protocols": ["rest", "vector-search"]
+    }
+  ],
+  "supported_frameworks": [
+    {
+      "name": "OpenAI Agents SDK",
+      "package": "openai-agents",
+      "language": "python",
+      "version": ">=0.1.0"
+    },
+    {
+      "name": "Anthropic Claude SDK",
+      "package": "anthropic",
+      "language": "python|typescript",
+      "version": ">=0.40.0"
+    },
+    {
+      "name": "LangGraph",
+      "package": "langgraph",
+      "language": "python|typescript"
+    },
+    {
+      "name": "CrewAI",
+      "package": "crewai",
+      "language": "python"
+    },
+    {
+      "name": "Mastra",
+      "package": "@mastra/core",
+      "language": "typescript"
+    },
+    {
+      "name": "Vercel AI SDK",
+      "package": "ai",
+      "language": "typescript"
+    }
+  ],
+  "endpoints": {
+    "landing": "/",
+    "capabilities": "/#capabilities",
+    "integrations": "/#integrations",
+    "stats": "/#customers",
+    "faq": "/#company",
+    "openapi": "/openapi.json",
+    "sitemap": "/sitemap.xml",
+    "llms_txt": "/llms.txt"
+  },
+  "telemetry": {
+    "standard": "opentelemetry-genai",
+    "conventions": "https://opentelemetry.io/docs/specs/semconv/gen-ai/"
+  },
+  "pricing": {
+    "free_tier": {
+      "name": "Open Source",
+      "price_usd": 0,
+      "features": ["SDK", "Local viewer", "Community support"]
+    },
+    "team": {
+      "name": "Team",
+      "price_usd_per_month": 99,
+      "features": ["Multi-user", "CI integrations", "Slack alerts", "Retention 90d"]
+    },
+    "enterprise": {
+      "name": "Enterprise",
+      "price_usd": "contact_sales",
+      "features": ["Self-host", "SOC 2", "HIPAA BAA", "7-year audit retention"]
+    }
+  },
+  "compliance": {
+    "soc2": "in_progress_type_1",
+    "hipaa_baa": "available_enterprise",
+    "audit_retention_years": 7,
+    "data_residency": ["us-west-2", "us-east-1", "eu-west-1"]
+  },
+  "documentation": {
+    "quickstart": "/docs/quickstart",
+    "api_reference": "/docs/api",
+    "examples": "/docs/examples"
+  }
+}

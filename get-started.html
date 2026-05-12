@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Get Started · Agent Messenger</title>
+<meta name="description" content="Request access to Agent Messenger — the communication layer for autonomous AI agents."/>
+
+<script>
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  if (window.location.hash) {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+  window.scrollTo(0, 0);
+  document.addEventListener('DOMContentLoaded', () => window.scrollTo(0, 0));
+  window.addEventListener('load', () => {
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => window.scrollTo(0, 0));
+    setTimeout(() => window.scrollTo(0, 0), 100);
+  });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) window.scrollTo(0, 0); });
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- EmailJS — sends the auto-reply confirmation email to the visitor. -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+
+<style>
+  :root {
+    --bg: #F5F4F1;
+    --bg-soft: #ECEAE5;
+    --bg-card: #FFFFFF;
+    --border: #E5E3DE;
+    --text: #0A0A0A;
+    --text-muted: #6F6F6F;
+  }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+  }
+  .font-display { font-family: 'Geist', system-ui, sans-serif; }
+  .font-mono { font-family: 'Geist Mono', 'SF Mono', monospace; }
+
+  .pill { border-radius: 999px; }
+  .btn-dark {
+    background: #0A0A0A; color: #fff;
+    transition: background 0.2s ease;
+  }
+  .btn-dark:hover { background: #1f1f1f; }
+  .btn-dark:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-light {
+    background: #fff; color: #0A0A0A;
+    border: 1px solid var(--border);
+    transition: background 0.2s ease;
+  }
+  .btn-light:hover { background: var(--bg-soft); }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+  }
+
+  /* Form fields */
+  .contact-form .field { display: flex; flex-direction: column; gap: 0.4rem; }
+  .contact-form label {
+    font-family: 'Geist Mono', ui-monospace, monospace;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .contact-form input,
+  .contact-form select,
+  .contact-form textarea {
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 0.55rem 0 0.5rem;
+    font-size: 0.95rem;
+    color: #0A0A0A;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s ease;
+  }
+  .contact-form textarea { resize: vertical; min-height: 4rem; }
+  .contact-form input::placeholder,
+  .contact-form textarea::placeholder {
+    color: var(--text-muted);
+    opacity: 0.55;
+  }
+  .contact-form input:focus,
+  .contact-form select:focus,
+  .contact-form textarea:focus { border-color: #0A0A0A; }
+  .contact-form select {
+    appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230A0A0A' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 0 center;
+    padding-right: 1.25rem;
+    cursor: pointer;
+  }
+
+  /* Thank-you state */
+  .thank-you-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 1.5rem;
+    padding: 3rem;
+    text-align: center;
+  }
+  .check-circle {
+    width: 3.5rem; height: 3.5rem;
+    border-radius: 50%;
+    background: #0A0A0A;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="sticky top-0 z-50 bg-[var(--bg)]/80 backdrop-blur-md">
+  <div class="max-w-7xl mx-auto px-6 py-2.5 flex items-center justify-between">
+    <a href="index.html" class="flex items-center gap-2 hover:opacity-80">
+      <div class="w-7 h-7 rounded-lg bg-[#0A0A0A] flex items-center justify-center">
+        <span class="font-display font-black text-white text-sm">A</span>
+      </div>
+      <span class="font-display text-base font-bold tracking-tight">Agent Messenger</span>
+    </a>
+    <div class="hidden md:flex items-center gap-8 text-sm">
+      <a href="index.html#features" class="hover:text-black">AI Features</a>
+      <a href="index.html#capabilities" class="hover:text-black">Capabilities</a>
+      <a href="index.html#integrations" class="hover:text-black">Integrations</a>
+      <a href="index.html#customers" class="hover:text-black">Customers</a>
+    </div>
+    <a href="index.html" class="btn-light pill px-4 py-1.5 text-sm font-medium">← Back to home</a>
+  </div>
+</nav>
+
+<!-- FORM PAGE -->
+<main class="py-20 md:py-28">
+  <div class="max-w-5xl mx-auto px-6 grid md:grid-cols-12 gap-12">
+    <!-- LEFT: pitch -->
+    <div class="md:col-span-5">
+      <p class="text-sm font-medium text-[var(--text-muted)] mb-4 uppercase tracking-widest font-mono">Get Started</p>
+      <h1 class="font-display text-4xl md:text-5xl font-bold leading-[1.02] mb-6 tracking-tight">
+        Give your agent a voice, an inbox, and friends.
+      </h1>
+      <p class="text-base text-[var(--text-muted)] mb-8 leading-relaxed">
+        Tell us about your agent. We'll get back within 24 hours with access, pricing, and a walkthrough.
+      </p>
+      <div class="space-y-3 text-sm text-[var(--text-muted)]">
+        <div class="flex items-center gap-3">
+          <span class="w-1 h-1 rounded-full bg-[#0A0A0A]"></span>
+          <span>Response within 24 hours</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="w-1 h-1 rounded-full bg-[#0A0A0A]"></span>
+          <span>Free during private beta</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="w-1 h-1 rounded-full bg-[#0A0A0A]"></span>
+          <span>SOC 2-ready · HIPAA-eligible</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: form -->
+    <div class="md:col-span-7">
+      <form id="contact-form" class="contact-form card rounded-3xl p-8 space-y-5"
+            action="https://formspree.io/f/meennola"
+            method="POST">
+        <input type="hidden" name="_subject" value="New lead from Agent Messenger landing"/>
+        <div class="grid grid-cols-2 gap-5">
+          <div class="field">
+            <label for="cf-name">Name</label>
+            <input id="cf-name" name="name" type="text" required autocomplete="name" placeholder="Jane Doe"/>
+          </div>
+          <div class="field">
+            <label for="cf-email">Work email</label>
+            <input id="cf-email" name="email" type="email" required autocomplete="email" placeholder="jane@company.com"/>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="cf-company">Company</label>
+          <input id="cf-company" name="company" type="text" autocomplete="organization" placeholder="Acme Corp"/>
+        </div>
+
+        <div class="field">
+          <label for="cf-usecase">What are you building?</label>
+          <select id="cf-usecase" name="use_case" required>
+            <option value="" disabled selected>Pick one</option>
+            <option value="AI SDR / outbound sales">AI SDR / outbound sales</option>
+            <option value="Tier-1 customer support">Tier-1 customer support</option>
+            <option value="Insurance / brokerage back-office">Insurance / brokerage back-office</option>
+            <option value="Healthcare / patient intake">Healthcare / patient intake</option>
+            <option value="Other">Other — I'll explain below</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="cf-message">Tell us more <span class="text-[var(--text-muted)] font-normal normal-case tracking-normal">(optional)</span></label>
+          <textarea id="cf-message" name="message" rows="4" placeholder="Volume, channels, integrations you care about…"></textarea>
+        </div>
+
+        <div class="flex items-center gap-4 pt-2">
+          <button type="submit" class="btn-dark pill px-7 py-3 font-medium text-sm">
+            <span class="cf-submit-label">Request access</span>
+            <span class="cf-submit-spinner hidden">Sending…</span>
+          </button>
+          <span class="text-xs text-[var(--text-muted)]">We never share your details.</span>
+        </div>
+
+        <div id="cf-error" class="hidden text-sm text-red-700 font-medium pt-2 border-t border-[var(--border)] mt-2">
+          Something went wrong. Please email us directly at <a href="mailto:hmmmmm324@gmail.com" class="underline">hmmmmm324@gmail.com</a>.
+        </div>
+      </form>
+
+      <!-- Thank-you state, shown after successful submit -->
+      <div id="cf-thanks" class="thank-you-card hidden">
+        <div class="check-circle">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <h2 class="font-display text-2xl font-bold mb-3">Thanks — message received.</h2>
+        <p class="text-base text-[var(--text-muted)] mb-1">
+          A confirmation is on its way to <span id="cf-thanks-email" class="text-[#0A0A0A] font-medium">your email</span>.
+        </p>
+        <p class="text-base text-[var(--text-muted)] mb-6">
+          We'll get back to you within the next 24 hours.
+        </p>
+        <a href="index.html" class="btn-light pill px-6 py-2.5 inline-block text-sm font-medium">← Back to home</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function() {
+  // === EmailJS — used ONLY to send the auto-reply confirmation to the visitor. ===
+  // Lead notification to the owner is handled by Formspree (form.action above).
+  // Fill these in after setting up EmailJS (see instructions at bottom of file).
+  const EMAILJS_PUBLIC_KEY      = 'REPLACE_PUBLIC_KEY';
+  const EMAILJS_SERVICE_ID      = 'REPLACE_SERVICE_ID';
+  const EMAILJS_AUTOREPLY_TEMPLATE = 'REPLACE_AUTOREPLY_TEMPLATE_ID';
+
+  const emailjsReady = window.emailjs && !EMAILJS_PUBLIC_KEY.startsWith('REPLACE');
+  if (emailjsReady) {
+    emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+  }
+
+  const form = document.getElementById('contact-form');
+  const errorEl = document.getElementById('cf-error');
+  const thanksEl = document.getElementById('cf-thanks');
+  const thanksEmailEl = document.getElementById('cf-thanks-email');
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const labelEl = form.querySelector('.cf-submit-label');
+  const spinnerEl = form.querySelector('.cf-submit-spinner');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorEl.classList.add('hidden');
+    submitBtn.disabled = true;
+    labelEl.classList.add('hidden');
+    spinnerEl.classList.remove('hidden');
+
+    const visitorEmail = form.email.value.trim();
+    const visitorName  = form.name.value.trim();
+    const useCase      = form.use_case.value;
+    const data = new FormData(form);
+
+    try {
+      // 1. Notify owner via Formspree (must succeed or we report error).
+      const res = await fetch(form.action, {
+        method: 'POST',
+        body: data,
+        headers: { 'Accept': 'application/json' }
+      });
+      if (!res.ok) throw new Error('Formspree failed: ' + res.status);
+
+      // 2. Fire-and-forget auto-reply to visitor via EmailJS (best-effort; never blocks UX).
+      if (emailjsReady) {
+        emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_AUTOREPLY_TEMPLATE, {
+          name: visitorName,
+          email: visitorEmail,
+          use_case: useCase
+        }).catch((err) => console.warn('[autoreply]', err));
+      } else {
+        console.warn('[autoreply] EmailJS not configured — fill in the IDs at the top of the inline script.');
+      }
+
+      // 3. Swap UI to the thank-you card.
+      thanksEmailEl.textContent = visitorEmail;
+      form.classList.add('hidden');
+      thanksEl.classList.remove('hidden');
+      thanksEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (err) {
+      console.error('[contact-form]', err);
+      errorEl.classList.remove('hidden');
+    } finally {
+      submitBtn.disabled = false;
+      labelEl.classList.remove('hidden');
+      spinnerEl.classList.add('hidden');
+    }
+  });
+})();
+</script>
+</body>
+</html>

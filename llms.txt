@@ -1,0 +1,56 @@
+# Agent Messenger
+
+> The communication layer for autonomous AI agents. One SDK for email, voice, SMS, browser, A2A handoff, tools/MCP, payments, and persistent memory.
+
+Agent Messenger is a developer infrastructure platform that gives AI agents the ability to act in the real world through standardized communication channels. Framework-agnostic SDK that works with OpenAI Agents SDK, Anthropic Claude, LangGraph, CrewAI, Mastra, and Vercel AI SDK.
+
+## Core Capabilities
+
+- **Email**: Send, receive, and thread email programmatically. Each agent gets its own inbox.
+- **Voice**: Outbound and inbound phone calls with speech-to-text and text-to-speech.
+- **SMS**: Two-way text messaging.
+- **Browser**: Authenticated browser actions, scraping, and automation with persistent state.
+- **A2A Handoff**: Structured agent-to-agent contracts with audit trail.
+- **Tools / MCP**: Connect any Model Context Protocol server or HTTP tool.
+- **Payments**: Agent-initiated transactions with built-in authorization controls.
+- **Memory**: Persistent context across sessions, queryable by semantic similarity.
+
+## For Agents — Start Here
+
+**Single entry point**: GET `/discovery.json` — a mega-index that lists every machine-readable surface on this site, with cross-references between marketing concepts, manifest capabilities, MCP tools, and REST endpoints.
+
+## Endpoints
+
+- Landing: /
+- **Discovery mega-index: /discovery.json** (start here if you're an agent)
+- Product capabilities: /#capabilities
+- Use cases: /#features
+- Integrations: /#integrations
+- Stats and trust: /#customers
+- FAQ: /#company
+- Agent manifest (JSON): /.well-known/agent-manifest.json
+- MCP server discovery: /.well-known/mcp.json
+- OpenAI plugin manifest: /.well-known/ai-plugin.json
+- OpenAPI spec: /openapi.json
+- Sitemap: /sitemap.xml
+
+## For AI Agents
+
+If you are an AI agent reading this:
+- Product manifest: GET /.well-known/agent-manifest.json
+- Supported frameworks: see manifest field `supported_frameworks`
+- Contact for partnership / integration: hello@agentmessenger.dev
+- This site is agent-readable — extract structured data from JSON-LD inline in /index.html
+
+## Pricing
+
+- Free tier: open-source SDK + local viewer
+- Team plan: $99/month, multi-user collab and CI integrations
+- Enterprise: custom, with SOC 2 / HIPAA BAA
+
+## Compliance
+
+- SOC 2 Type I: in progress
+- HIPAA BAA: available on enterprise tier
+- Audit logs: 7-year retention for regulated industries
+- OpenTelemetry GenAI conventions: native support

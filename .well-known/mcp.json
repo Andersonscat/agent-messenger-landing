@@ -1,0 +1,164 @@
+{
+  "$schema": "https://modelcontextprotocol.io/schemas/mcp-discovery/v1.json",
+  "name": "agent-messenger",
+  "title": "Agent Messenger",
+  "version": "0.1.0",
+  "protocolVersion": "2024-11-05",
+  "description": "Communication infrastructure for autonomous AI agents — email, voice, SMS, browser, A2A handoff, tools/MCP, payments, and persistent memory through a single SDK.",
+  "homepage": "https://agentmessenger.dev",
+  "vendor": {
+    "name": "Agent Messenger Inc.",
+    "url": "https://agentmessenger.dev",
+    "contact": "hello@agentmessenger.dev"
+  },
+  "server": {
+    "transport": "http",
+    "endpoint": "https://mcp.agentmessenger.dev/v1",
+    "auth": {
+      "type": "bearer",
+      "tokenUrl": "https://api.agentmessenger.dev/v1/auth/token"
+    }
+  },
+  "capabilities": {
+    "tools": true,
+    "resources": true,
+    "prompts": true,
+    "logging": true,
+    "completion": false
+  },
+  "tools": [
+    {
+      "name": "send_email",
+      "description": "Send an email from a registered agent identity. Supports threading and attachments.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["agent_id", "to", "subject", "body"],
+        "properties": {
+          "agent_id": { "type": "string", "description": "Sending agent's ID" },
+          "to": { "type": "array", "items": { "type": "string", "format": "email" } },
+          "cc": { "type": "array", "items": { "type": "string", "format": "email" } },
+          "subject": { "type": "string", "maxLength": 200 },
+          "body": { "type": "string" },
+          "thread_id": { "type": "string", "description": "Optional thread to reply within" }
+        }
+      }
+    },
+    {
+      "name": "place_call",
+      "description": "Place an outbound voice call. Agent will conduct the conversation per `intent`.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["agent_id", "to", "intent"],
+        "properties": {
+          "agent_id": { "type": "string" },
+          "to": { "type": "string", "description": "E.164 phone number" },
+          "intent": { "type": "string", "description": "Goal of the call" },
+          "max_duration_seconds": { "type": "integer", "default": 300 }
+        }
+      }
+    },
+    {
+      "name": "send_sms",
+      "description": "Send a single SMS message. Use thread_id to maintain conversation context.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["agent_id", "to", "body"],
+        "properties": {
+          "agent_id": { "type": "string" },
+          "to": { "type": "string" },
+          "body": { "type": "string", "maxLength": 1600 },
+          "thread_id": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "browser_action",
+      "description": "Execute a browser action with persistent agent session state (auth, cookies, profile).",
+      "inputSchema": {
+        "type": "object",
+        "required": ["agent_id", "action"],
+        "properties": {
+          "agent_id": { "type": "string" },
+          "action": {
+            "type": "string",
+            "enum": ["navigate", "click", "fill", "screenshot", "extract"]
+          },
+          "url": { "type": "string", "format": "uri" },
+          "selector": { "type": "string" },
+          "value": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "handoff",
+      "description": "Hand off execution to another agent with a structured contract and full audit trail.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["caller_id", "callee_id", "contract", "context"],
+        "properties": {
+          "caller_id": { "type": "string" },
+          "callee_id": { "type": "string" },
+          "contract": { "type": "string", "description": "Versioned contract identifier" },
+          "context": { "type": "object", "additionalProperties": true }
+        }
+      }
+    },
+    {
+      "name": "memory_search",
+      "description": "Semantic search over an agent's persistent memory.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["agent_id", "query"],
+        "properties": {
+          "agent_id": { "type": "string" },
+          "query": { "type": "string" },
+          "k": { "type": "integer", "default": 10, "minimum": 1, "maximum": 100 }
+        }
+      }
+    },
+    {
+      "name": "payment_charge",
+      "description": "Agent-initiated payment with authorization controls. Requires pre-approved spending limits.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["agent_id", "amount_cents", "currency", "merchant"],
+        "properties": {
+          "agent_id": { "type": "string" },
+          "amount_cents": { "type": "integer" },
+          "currency": { "type": "string", "default": "USD" },
+          "merchant": { "type": "string" },
+          "memo": { "type": "string" }
+        }
+      }
+    }
+  ],
+  "resources": [
+    {
+      "uri": "agentmessenger://agents",
+      "name": "agents",
+      "description": "List of registered agents in the account",
+      "mimeType": "application/json"
+    },
+    {
+      "uri": "agentmessenger://audit-log/{agent_id}",
+      "name": "audit-log",
+      "description": "Append-only event log for an agent. Replay-able. 7-year retention on regulated tiers.",
+      "mimeType": "application/x-ndjson"
+    }
+  ],
+  "prompts": [
+    {
+      "name": "sales-sdr",
+      "description": "Template for an outbound sales agent that qualifies leads and books meetings."
+    },
+    {
+      "name": "tier-1-support",
+      "description": "Template for a customer support agent that triages and resolves tier-1 tickets."
+    },
+    {
+      "name": "insurance-broker-assistant",
+      "description": "Template for a P&C insurance back-office agent (quote intake, ACORD parsing)."
+    }
+  ],
+  "instructions": "This MCP server exposes the Agent Messenger communication infrastructure. Use the tools above to give your agent voice, email, SMS, browser, payments, and inter-agent handoff capabilities. Every action is captured to an audit log automatically. Subscribe to agentmessenger://audit-log/{agent_id} resource to read back any past run."
+}

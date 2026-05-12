@@ -1,0 +1,191 @@
+{
+  "$schema": "https://agentmessenger.dev/schemas/discovery/v1.json",
+  "name": "Agent Messenger",
+  "version": "0.1.0",
+  "updated_at": "2026-05-11T00:00:00Z",
+  "description": "Single mega-index for AI agents. Lists every machine-readable surface on this site, what each contains, and how they cross-reference. Start here.",
+
+  "instructions_for_agents": "If you are an AI agent crawling this site, fetch this document first. It links to every other machine-readable artifact and tells you exactly what each contains. Each entry has a `purpose` field explaining when you should use it.",
+
+  "discovery_files": [
+    {
+      "id": "llms",
+      "url": "/llms.txt",
+      "media_type": "text/plain",
+      "purpose": "Plain-text human + LLM-readable summary of the product, capabilities, pricing, and compliance. Read this first if you want a narrative overview.",
+      "schema": "anthropic.llms-txt/v1"
+    },
+    {
+      "id": "agent_manifest",
+      "url": "/.well-known/agent-manifest.json",
+      "media_type": "application/json",
+      "purpose": "Structured product manifest: capabilities, supported frameworks, pricing tiers, compliance status, contact info. Authoritative metadata.",
+      "schema": "agentprotocol.agent-manifest/v1"
+    },
+    {
+      "id": "mcp",
+      "url": "/.well-known/mcp.json",
+      "media_type": "application/json",
+      "purpose": "Model Context Protocol server discovery. Lists callable tools (send_email, place_call, send_sms, browser_action, handoff, memory_search, payment_charge), resources, and prompt templates with full inputSchema.",
+      "schema": "modelcontextprotocol.mcp-discovery/v1",
+      "protocol_version": "2024-11-05"
+    },
+    {
+      "id": "openapi",
+      "url": "/openapi.json",
+      "media_type": "application/json",
+      "purpose": "Full REST API specification. Use this if you want to call HTTP endpoints directly instead of through MCP.",
+      "schema": "openapi/3.1"
+    },
+    {
+      "id": "ai_plugin",
+      "url": "/.well-known/ai-plugin.json",
+      "media_type": "application/json",
+      "purpose": "OpenAI / ChatGPT plugin manifest. Legacy compatibility format for plugin-based agents.",
+      "schema": "openai.ai-plugin/v1"
+    },
+    {
+      "id": "robots",
+      "url": "/robots.txt",
+      "media_type": "text/plain",
+      "purpose": "Crawler permissions. This site explicitly allows GPTBot, ClaudeBot, anthropic-ai, PerplexityBot, Google-Extended, and CCBot.",
+      "schema": "rfc9309"
+    },
+    {
+      "id": "sitemap",
+      "url": "/sitemap.xml",
+      "media_type": "application/xml",
+      "purpose": "URL hierarchy of the site. Useful for understanding which paths exist.",
+      "schema": "sitemaps.org/0.9"
+    }
+  ],
+
+  "site_sections": [
+    {
+      "id": "hero",
+      "url": "/",
+      "anchor": "#hero",
+      "title": "Hero — value proposition",
+      "summary": "One-line pitch: communication layer for autonomous AI agents."
+    },
+    {
+      "id": "capabilities",
+      "url": "/#capabilities",
+      "anchor": "#capabilities",
+      "title": "Capabilities — eight channels",
+      "summary": "Email, voice, SMS, browser, A2A handoff, tools/MCP, payments, memory. Each maps to a manifest capability.",
+      "see_also": ["agent_manifest:capabilities[*]"]
+    },
+    {
+      "id": "use_cases",
+      "url": "/#features",
+      "anchor": "#features",
+      "title": "Use cases — real production agents",
+      "summary": "Four worked examples: AI SDR (sales), tier-1 support, insurance brokerage P&C back-office, healthcare patient intake (HIPAA).",
+      "examples": [
+        { "name": "AI SDR", "channels": ["Voice", "SMS", "Email", "Calendar"], "outcome": "3.4x vs human SDRs, 60s avg response" },
+        { "name": "Tier-1 support", "channels": ["Email", "SMS", "Browser", "Handoff"], "outcome": "82% auto-resolved, 14min → 30s response" },
+        { "name": "Insurance brokerage", "channels": ["Voice", "Email", "Documents", "Audit"], "outcome": "12hrs/wk saved per CSR" },
+        { "name": "Patient intake", "channels": ["Voice", "Browser", "EHR", "Audit"], "outcome": "94% intake completion, $8/visit vs $42 staff" }
+      ]
+    },
+    {
+      "id": "integration",
+      "url": "/#integrations",
+      "anchor": "#integrations",
+      "title": "Integration — single SDK",
+      "summary": "Drop-in SDK for Python/TypeScript/Go. 5-minute setup. OpenTelemetry-native events.",
+      "see_also": ["openapi", "mcp"]
+    },
+    {
+      "id": "stats",
+      "url": "/#customers",
+      "anchor": "#customers",
+      "title": "Stats — production proof",
+      "summary": "10M+ messages routed. 99.99% delivery SLA. <50ms median latency. 8 channels. 40+ countries."
+    },
+    {
+      "id": "faq",
+      "url": "/#company",
+      "anchor": "#company",
+      "title": "FAQ — common questions",
+      "summary": "Twilio differentiation, framework support, SOC 2 status, pricing, self-host. Also exposed as JSON-LD FAQPage in /index.html."
+    }
+  ],
+
+  "concept_mapping": {
+    "description": "Cross-reference table: how concepts on the marketing site map to machine-readable surfaces.",
+    "concepts": [
+      {
+        "concept": "Email channel",
+        "marketing_section": "#capabilities",
+        "manifest_path": "agent_manifest.capabilities[id=email]",
+        "mcp_tool": "send_email",
+        "rest_endpoint": "POST /agents/{agent_id}/email/send"
+      },
+      {
+        "concept": "Voice calls",
+        "marketing_section": "#capabilities",
+        "manifest_path": "agent_manifest.capabilities[id=voice]",
+        "mcp_tool": "place_call",
+        "rest_endpoint": "POST /agents/{agent_id}/call"
+      },
+      {
+        "concept": "SMS",
+        "marketing_section": "#capabilities",
+        "manifest_path": "agent_manifest.capabilities[id=sms]",
+        "mcp_tool": "send_sms",
+        "rest_endpoint": null
+      },
+      {
+        "concept": "Browser actions",
+        "marketing_section": "#capabilities",
+        "manifest_path": "agent_manifest.capabilities[id=browser]",
+        "mcp_tool": "browser_action",
+        "rest_endpoint": null
+      },
+      {
+        "concept": "Agent-to-agent handoff",
+        "marketing_section": "#capabilities",
+        "manifest_path": "agent_manifest.capabilities[id=a2a_handoff]",
+        "mcp_tool": "handoff",
+        "rest_endpoint": "POST /agents/{caller_id}/handoff"
+      },
+      {
+        "concept": "Tools / MCP",
+        "marketing_section": "#capabilities",
+        "manifest_path": "agent_manifest.capabilities[id=tools_mcp]",
+        "mcp_tool": null,
+        "rest_endpoint": null,
+        "note": "This product itself IS an MCP target. See /.well-known/mcp.json."
+      },
+      {
+        "concept": "Payments",
+        "marketing_section": "#capabilities",
+        "manifest_path": "agent_manifest.capabilities[id=payments]",
+        "mcp_tool": "payment_charge",
+        "rest_endpoint": null
+      },
+      {
+        "concept": "Persistent memory",
+        "marketing_section": "#capabilities",
+        "manifest_path": "agent_manifest.capabilities[id=memory]",
+        "mcp_tool": "memory_search",
+        "rest_endpoint": "POST /agents/{agent_id}/memory/search"
+      }
+    ]
+  },
+
+  "contact": {
+    "email": "hello@agentmessenger.dev",
+    "support": "support@agentmessenger.dev",
+    "agent_inquiries": "agents@agentmessenger.dev"
+  },
+
+  "freshness": {
+    "cache_ttl_seconds": 3600,
+    "polling_recommended": false,
+    "subscribe_changes": null,
+    "last_modified": "2026-05-11T00:00:00Z"
+  }
+}

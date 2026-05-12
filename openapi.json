@@ -1,0 +1,206 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Agent Messenger API",
+    "version": "0.1.0",
+    "description": "Communication infrastructure for autonomous AI agents — email, voice, SMS, browser, A2A handoff, tools/MCP, payments, and persistent memory.",
+    "contact": {
+      "name": "Agent Messenger",
+      "email": "hello@agentmessenger.dev",
+      "url": "https://agentmessenger.dev"
+    },
+    "license": {
+      "name": "Apache-2.0",
+      "url": "https://www.apache.org/licenses/LICENSE-2.0"
+    }
+  },
+  "servers": [
+    { "url": "https://api.agentmessenger.dev/v1", "description": "Production" },
+    { "url": "https://api-staging.agentmessenger.dev/v1", "description": "Staging" }
+  ],
+  "tags": [
+    { "name": "agents", "description": "Manage agent identities" },
+    { "name": "email", "description": "Send and receive email" },
+    { "name": "voice", "description": "Phone calls" },
+    { "name": "sms", "description": "Text messaging" },
+    { "name": "handoff", "description": "Agent-to-agent contracts" },
+    { "name": "memory", "description": "Persistent context" }
+  ],
+  "paths": {
+    "/agents": {
+      "post": {
+        "tags": ["agents"],
+        "summary": "Create an agent",
+        "operationId": "createAgent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AgentInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Agent created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Agent" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/{agent_id}/email/send": {
+      "post": {
+        "tags": ["email"],
+        "summary": "Send email from agent",
+        "operationId": "sendEmail",
+        "parameters": [
+          { "name": "agent_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["to", "subject", "body"],
+                "properties": {
+                  "to": { "type": "array", "items": { "type": "string", "format": "email" } },
+                  "subject": { "type": "string" },
+                  "body": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "202": { "description": "Queued for delivery" } }
+      }
+    },
+    "/agents/{agent_id}/call": {
+      "post": {
+        "tags": ["voice"],
+        "summary": "Place an outbound call",
+        "operationId": "placeCall",
+        "parameters": [
+          { "name": "agent_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["to", "intent"],
+                "properties": {
+                  "to": { "type": "string", "description": "E.164 phone number" },
+                  "intent": { "type": "string", "description": "Stated goal for the call" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "202": { "description": "Call initiated" } }
+      }
+    },
+    "/agents/{caller_id}/handoff": {
+      "post": {
+        "tags": ["handoff"],
+        "summary": "Hand off to another agent with structured contract",
+        "operationId": "handoff",
+        "parameters": [
+          { "name": "caller_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["callee_id", "contract", "context"],
+                "properties": {
+                  "callee_id": { "type": "string" },
+                  "contract": { "type": "string", "description": "Versioned contract name" },
+                  "context": { "type": "object", "additionalProperties": true },
+                  "payload_schema_hash": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "202": { "description": "Handoff accepted" } }
+      }
+    },
+    "/agents/{agent_id}/memory/search": {
+      "post": {
+        "tags": ["memory"],
+        "summary": "Semantic search over agent memory",
+        "operationId": "searchMemory",
+        "parameters": [
+          { "name": "agent_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["query"],
+                "properties": {
+                  "query": { "type": "string" },
+                  "k": { "type": "integer", "default": 10 }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Memory hits" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Agent": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "framework": { "type": "string" },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["email", "voice", "sms", "browser", "handoff", "tools", "payments", "memory"]
+            }
+          },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "AgentInput": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string" },
+          "framework": {
+            "type": "string",
+            "enum": ["openai-agents", "anthropic", "langgraph", "crewai", "mastra", "vercel-ai", "custom"]
+          },
+          "capabilities": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "security": [{ "bearerAuth": [] }]
+}
